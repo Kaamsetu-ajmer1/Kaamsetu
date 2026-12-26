@@ -10,45 +10,58 @@
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
 <style>
-  * { box-sizing: border-box; }
-  body { margin: 0; font-family: system-ui, sans-serif; background: #F4F6FB; color: #0F172A; }
-  header { background: #1E3A8A; color: #fff; padding: 32px 20px 24px; }
-  header h1 { margin: 0; font-size: 34px; }
-  header p { margin: 4px 0 0; }
-  main { max-width: 480px; margin: 0 auto; padding: 20px; }
-  button, input { font: inherit; width: 100%; border-radius: 14px; }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body { margin: 0; font-family: system-ui, sans-serif; background: #F1F5F9; color: #0F172A; line-height: 1.4; }
+  header { position: sticky; top: 0; z-index: 2; background: #1E3A8A; color: #fff; padding: 14px 16px; display: flex; gap: 12px; align-items: center; }
+  header img { width: 40px; height: 40px; border-radius: 10px; border: 1px solid #ffffff40; }
+  header h1 { margin: 0; font-size: 20px; }
+  header p { margin: 0; font-size: 13px; color: #DBEAFE; }
+  main { max-width: 520px; margin: 0 auto; padding: 16px 16px 96px; }
+  h2 { font-size: 22px; margin: 4px 0 12px; }
+  h3 { font-size: 18px; margin: 4px 0 12px; }
+  label { display: block; font-size: 14px; font-weight: 600; color: #334155; }
+  button, input, select { font: inherit; }
   button { cursor: pointer; }
-  .role { display: block; text-align: left; background: #fff; border: 2px solid #CBD5E1; padding: 18px; margin-bottom: 14px; color: #0F172A; }
-  .role b { display: block; font-size: 22px; }
-  input { height: 56px; border: 2px solid #CBD5E1; padding: 0 14px; font-size: 20px; margin: 8px 0 14px; }
-  .main-btn { height: 56px; border: 0; background: #C2410C; color: #fff; font-size: 20px; font-weight: 700; }
-  .link { background: none; border: 0; color: #1E3A8A; min-height: 48px; text-decoration: underline; }
-  .error { color: #B91C1C; font-weight: 600; }
-  .cat { text-align: left; background: #fff; border: 2px solid #CBD5E1; padding: 12px 16px; margin-bottom: 10px; color: #0F172A; min-height: 56px; }
-  .cat b { display: block; }
-  .cat[aria-pressed="true"] { border-color: #1E3A8A; background: #DBEAFE; }
-  select, textarea { font: inherit; width: 100%; border: 2px solid #CBD5E1; border-radius: 14px; padding: 12px; margin: 8px 0 14px; background: #fff; }
-  input { width: 100%; }
-  .job { background: #fff; border-radius: 14px; padding: 16px; margin-bottom: 12px; overflow-wrap: anywhere; }
-  .job h4 { margin: 0 0 4px; font-size: 20px; }
-  .job p { margin: 4px 0; }
-  .call { display: block; text-align: center; text-decoration: none; padding: 14px; border-radius: 14px; }
+  input, select { width: 100%; height: 50px; margin: 6px 0 14px; padding: 0 12px; border: 1px solid #CBD5E1; border-radius: 12px; background: #fff; color: #0F172A; }
+  .box, .job { background: #fff; border-radius: 16px; padding: 16px; margin-bottom: 12px; box-shadow: 0 1px 3px #0F172A1A; overflow-wrap: anywhere; }
+  .job h4 { margin: 8px 0 2px; font-size: 18px; }
+  .job p { margin: 2px 0; color: #475569; font-size: 15px; }
+  .job .price { color: #0F172A; font-size: 20px; font-weight: 800; margin: 8px 0; }
+  .tag { display: inline-block; background: #DBEAFE; color: #1E3A8A; border-radius: 99px; padding: 3px 10px; font-size: 13px; font-weight: 700; }
+  .main-btn { display: block; width: 100%; min-height: 50px; border: 0; border-radius: 12px; background: #C2410C; color: #fff; font-weight: 700; font-size: 17px; }
+  .main-btn:disabled { opacity: .6; }
+  .call { text-align: center; text-decoration: none; padding: 12px; margin-top: 10px; }
+  .link { display: block; width: 100%; min-height: 48px; border: 0; background: none; color: #B91C1C; font-weight: 600; }
+  .note { font-size: 13px; color: #475569; }
+  .empty { text-align: center; color: #475569; padding: 40px 16px; }
+  .error { background: #FEE2E2; color: #991B1B; border-radius: 12px; padding: 12px; font-weight: 600; }
+  .error:empty { display: none; }
+  .hero { text-align: center; padding: 32px 8px; }
+  .hero img { width: 96px; height: 96px; border-radius: 22px; }
+  nav { position: fixed; bottom: 0; left: 0; right: 0; display: flex; background: #fff; border-top: 1px solid #E2E8F0; padding-bottom: env(safe-area-inset-bottom); }
+  nav button { flex: 1; min-height: 62px; border: 0; border-top: 3px solid transparent; background: none; color: #475569; font-size: 14px; font-weight: 600; }
+  nav button[aria-current="page"] { color: #1E3A8A; border-top-color: #1E3A8A; background: #EFF6FF; }
   [hidden] { display: none !important; }
 </style>
 </head>
 <body>
 <header>
-  <h1>KaamSetu</h1>
-  <p>Ajmer mein kaam aur kaarigar, ek jagah</p>
+  <img src="icon-192.png" alt="">
+  <div><h1>KaamSetu</h1><p>Ajmer mein kaam aur kaarigar, ek jagah</p></div>
 </header>
 <main>
   <p id="error" class="error" role="alert"></p>
 
-  <section id="start">
+  <p id="loading" class="empty">Load ho raha hai...</p>
+
+  <section id="start" class="hero" hidden>
+    <img src="icon-192.png" alt="">
+    <h2>Kaam bhi, kaarigar bhi</h2>
+    <p>Building, road aur har construction kaam ke liye</p>
     <button type="button" id="google" class="main-btn">Google se login karo</button>
   </section>
 
-  <form id="profile" hidden novalidate>
+  <form id="profile" class="box" hidden novalidate>
     <h2>Apni jaankari bharo</h2>
     <label for="role">Aap kaun ho?</label>
     <select id="role">
@@ -64,10 +77,7 @@
   </form>
 
   <section id="home" hidden>
-    <h2 id="hello"></h2>
-    <p id="info"></p>
-
-    <form id="post" novalidate>
+    <form id="post" class="box" novalidate hidden>
       <h3>Naya kaam post karo</h3>
       <label for="title">Kaam kya hai?</label>
       <input id="title" maxlength="80">
@@ -84,7 +94,7 @@
       <button class="main-btn" id="postBtn">Kaam post karo</button>
     </form>
 
-    <form id="worker" novalidate hidden>
+    <form id="worker" class="box" novalidate hidden>
       <h3>Aapki labour profile</h3>
       <label for="skill">Hunar</label>
       <select id="skill"><option>Mistri</option><option>Shuttering mistri</option><option>Helper</option><option>Road labour</option><option>JCB / Roller operator</option><option>Painter / Tiles / POP</option><option>Plumber / Electrician</option><option>Anya</option></select>
@@ -106,11 +116,19 @@
       <div id="workers"></div>
     </div>
 
-    <h3 id="listTitle"></h3>
-    <div id="jobs"></div>
-    <button type="button" class="link" id="logout">Logout</button>
+    <div id="list" hidden>
+      <h3 id="listTitle"></h3>
+      <div id="jobs"></div>
+    </div>
+
+    <div id="account" class="box" hidden>
+      <h2 id="hello"></h2>
+      <p id="info"></p>
+      <button type="button" class="link" id="logout">Logout</button>
+    </div>
   </section>
 </main>
+<nav id="nav" aria-label="Menu" hidden></nav>
 <script type="module">
   import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
   import { getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
@@ -132,14 +150,35 @@
   let stopWorkers = null;
   let workers = [];
 
-  const show = (id) => ['start', 'profile', 'home'].forEach((s) => { $(s).hidden = s !== id; });
+  const show = (id) => {
+    $('loading').hidden = true;
+    ['start', 'profile', 'home'].forEach((s) => { $(s).hidden = s !== id; });
+    $('nav').hidden = id !== 'home';
+  };
+  const TABS = {
+    Client: [['find', 'Labour'], ['post', 'Post karo'], ['list', 'Mere kaam'], ['account', 'Account']],
+    Contractor: [['list', 'Kaam'], ['find', 'Labour'], ['post', 'Post karo'], ['account', 'Account']],
+    Labour: [['list', 'Kaam'], ['worker', 'Meri profile'], ['account', 'Account']]
+  };
+  function openTab(id) {
+    ['find', 'post', 'list', 'worker', 'account'].forEach((s) => { $(s).hidden = s !== id; });
+    $('nav').querySelectorAll('button').forEach((b) => {
+      b.dataset.tab === id ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current');
+    });
+    $('error').textContent = '';
+    scrollTo(0, 0);
+  }
   const fail = (e) => { $('error').textContent = 'Dikkat: ' + (e.code || e.message) + '. Chrome mein kholo aur dobara try karo.'; };
   const el = (tag, text) => { const n = document.createElement(tag); n.textContent = text; return n; };
 
   function card(id, job) {
     const d = el('div', '');
     d.className = 'job';
-    d.append(el('h4', job.title), el('p', job.cat + ' · ' + job.area), el('p', job.pay), el('p', job.name));
+    const tag = el('span', job.cat);
+    tag.className = 'tag';
+    const price = el('p', /^\d+$/.test(job.pay) ? '₹' + job.pay : job.pay);
+    price.className = 'price';
+    d.append(tag, el('h4', job.title), el('p', job.area + ', Ajmer'), price, el('p', 'Post kiya: ' + job.name));
     if (job.uid === auth.currentUser.uid) {
       const b = el('button', 'Ye post hatao');
       b.type = 'button';
@@ -155,6 +194,8 @@
     return d;
   }
 
+  const empty = (text) => { const p = el('p', text); p.className = 'empty'; return p; };
+
   function showWorkers() {
     const want = $('filter').value;
     const list = workers.filter((w) => !want || w.skill === want);
@@ -164,9 +205,13 @@
       const a = el('a', 'Call karo');
       a.className = 'call main-btn';
       a.href = 'tel:+91' + w.phone;
-      d.append(el('h4', w.name), el('p', w.skill + ' · ' + w.area), el('p', '₹' + w.rate + ' per din'), a);
+      const tag = el('span', w.skill);
+      tag.className = 'tag';
+      const price = el('p', '₹' + w.rate + ' per din');
+      price.className = 'price';
+      d.append(tag, el('h4', w.name), el('p', w.area + ', Ajmer'), price, a);
       return d;
-    }) : [el('p', 'Abhi koi khaali labour nahi hai.')]));
+    }) : [empty('Abhi koi khaali labour nahi hai.')]));
   }
 
   async function labour() {
@@ -181,8 +226,14 @@
 
   function home() {
     const isLabour = profile.role === 'Labour';
-    $('worker').hidden = !isLabour;
-    $('find').hidden = isLabour;
+    const tabs = TABS[profile.role];
+    $('nav').replaceChildren(...tabs.map(([id, label]) => {
+      const b = el('button', label);
+      b.type = 'button';
+      b.dataset.tab = id;
+      b.onclick = () => openTab(id);
+      return b;
+    }));
     $('worker').reset();
     $('saved').textContent = '';
     stopWorkers?.();
@@ -195,16 +246,16 @@
     const client = profile.role === 'Client';
     $('hello').textContent = 'Namaste, ' + profile.name + '!';
     $('info').textContent = profile.role + ' · ' + profile.phone;
-    $('post').hidden = profile.role === 'Labour';
     $('listTitle').textContent = client ? 'Aapke post kiye kaam' : 'Naye kaam';
     show('home');
+    openTab(tabs[0][0]);
     const jobs = collection(db, 'jobs');
     const q = client
       ? query(jobs, where('uid', '==', auth.currentUser.uid))
       : query(jobs, orderBy('createdAt', 'desc'), limit(50));
     stop?.();
     stop = onSnapshot(q, (snap) => {
-      $('jobs').replaceChildren(...(snap.empty ? [el('p', 'Abhi koi kaam nahi hai.')] : snap.docs.map((x) => card(x.id, x.data()))));
+      $('jobs').replaceChildren(...(snap.empty ? [empty('Abhi koi kaam nahi hai.')] : snap.docs.map((x) => card(x.id, x.data()))));
     }, fail);
   }
 
@@ -258,7 +309,7 @@
     try {
       await addDoc(collection(db, 'jobs'), { ...job, uid: auth.currentUser.uid, name: profile.name, phone: profile.phone, createdAt: serverTimestamp() });
       $('post').reset();
-      $('error').textContent = '';
+      openTab('list');
     } catch (err) { fail(err); }
     $('postBtn').disabled = false;
   };
