@@ -20,3 +20,10 @@ monthly attendance with per-day advance, ratings, complaints, WhatsApp/call, Hin
 - Confirm latest firestore.rules is published and test on real phones
 - Improve Contractor section, then Client section
 - Ideas: more Hindi coverage, Google search listing, Play Store, revenue (contractor subscription; labour stays free)
+
+## Remind the owner later (liked, but postponed)
+- Labour: employer-wise ledger, send monthly ledger on WhatsApp, QR/profile link, nearby work first, emergency button, government scheme info
+- Privacy: request -> accept -> then show phone number (proposed, not yet approved)
+
+## Now
+Moving to the Contractor section (saved team, team attendance and advances).

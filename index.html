@@ -123,6 +123,10 @@
     </form>
 
     <form id="worker" novalidate hidden>
+      <div id="ask" class="box" hidden>
+        <h2>Aaj khaali ho?</h2>
+        <div class="row"><button type="button" id="yes" class="main-btn wa">Haan</button><button type="button" id="no" class="main-btn">Nahi</button></div>
+      </div>
       <button type="button" id="free" class="status" aria-pressed="true"></button>
       <p id="fmsg" class="note" role="status"></p>
       <button type="button" id="mic" class="second">Bolkar bharo</button>
@@ -227,7 +231,7 @@
     '1 saal se kam': '1 साल से कम', '1-3 saal': '1-3 साल', '3-5 saal': '3-5 साल', '5+ saal': '5+ साल', 'Akela': 'अकेला',
     'Vaishali Nagar': 'वैशाली नगर', 'Adarsh Nagar': 'आदर्श नगर', 'Pushkar Road': 'पुष्कर रोड', 'Civil Lines': 'सिविल लाइन्स', 'Madar': 'मदार', 'Ramganj': 'रामगंज', 'Makhupura': 'माखुपुरा', 'Kotra': 'कोटड़ा',
     'Haazri aur hisaab': 'हाज़री और हिसाब', 'Is mahine din': 'इस महीने दिन', 'Is mahine kamai': 'इस महीने कमाई', 'Is mahine mila': 'इस महीने मिला', 'Kul baaki': 'कुल बाकी',
-    'Tareekh': 'तारीख', 'Role badlo': 'रोल बदलो', 'Is role mein jao': 'इस रोल में जाओ', 'Haazri (din)': 'हाज़री (दिन)', 'Kamai': 'कमाई', 'Advance': 'एडवांस', 'Is mahine baaki': 'इस महीने बाकी', 'Sab mahino ka kul baaki:': 'सब महीनों का कुल बाकी:',
+    'Tareekh': 'तारीख', 'Aaj khaali ho?': 'आज खाली हो?', 'Haan': 'हाँ', 'Nahi': 'नहीं', 'Role badlo': 'रोल बदलो', 'Is role mein jao': 'इस रोल में जाओ', 'Haazri (din)': 'हाज़री (दिन)', 'Kamai': 'कमाई', 'Advance': 'एडवांस', 'Is mahine baaki': 'इस महीने बाकी', 'Sab mahino ka kul baaki:': 'सब महीनों का कुल बाकी:',
     'P = aaya, ½ = aadha din, A = nahi aaya. Us din ka advance aage wale khaane mein likho. Sab apne aap save hota hai.': 'P = आया, ½ = आधा दिन, A = नहीं आया। उस दिन का एडवांस आगे वाले खाने में लिखो। सब अपने आप सेव होता है।',
     'Advance likho': 'एडवांस लिखो', 'Advance (₹)': 'एडवांस (₹)', 'Advance save karo': 'एडवांस सेव करो', 'Haazri': 'हाज़री', 'Poora din': 'पूरा दिन', 'Aadha din': 'आधा दिन', 'Chhutti / sirf paisa mila': 'छुट्टी / सिर्फ़ पैसा मिला',
     'Kamai (₹)': 'कमाई (₹)', 'Mila (₹)': 'मिला (₹)', 'Likh lo': 'लिख लो',
@@ -386,6 +390,7 @@
       $('error').textContent = '';
       $('saved').textContent = free ? 'Save ho gaya. Ab log aapko dhoond sakte hain.' : 'Save ho gaya. Aap list mein nahi dikhoge.';
       $('fmsg').textContent = $('saved').textContent;
+      $('ask').hidden = true;
       showJobs();
       return true;
     } catch (err) {
@@ -558,6 +563,7 @@
       team = w.team || 'Akela';
       photo = w.photo || '';
       free = w.free && w.freeDate === today();
+      $('ask').hidden = w.freeDate === today();
     }
     paint();
     showJobs();
@@ -583,6 +589,7 @@
     area = exp = photo = '';
     team = 'Akela';
     free = false;
+    $('ask').hidden = true;
     $('fmsg').textContent = '';
     $('newRole').value = profile.role;
     allJobs = [];
@@ -702,6 +709,14 @@
     if (!(await saveWorker())) { free = !free; paint(); }
   };
   $('rate').oninput = paint;
+  const answer = async (yes) => {
+    const was = free;
+    free = yes;
+    paint();
+    if (!(await saveWorker())) { free = was; paint(); }
+  };
+  $('yes').onclick = () => answer(true);
+  $('no').onclick = () => answer(false);
 
   $('google').onclick = () => {
     const google = new GoogleAuthProvider();
