@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#1E3A8A">
-<title>KaamSetu - Ajmer</title>
+<title>KaamNaka - Ajmer</title>
 <meta name="description" content="Ajmer mein construction kaam, contractor aur labour dhoondo.">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon-192.png">
@@ -86,7 +86,7 @@
 <body>
 <header>
   <img src="icon-192.png" alt="">
-  <div><h1>KaamSetu</h1><p>Ajmer mein kaam aur kaarigar, ek jagah</p></div>
+  <div><h1>KaamNaka</h1><p>Ajmer mein kaam aur kaarigar, ek jagah</p></div>
   <button type="button" id="lang" class="lang">हिंदी</button>
 </header>
 <main>
@@ -846,7 +846,7 @@
     send.style.marginTop = '10px';
     send.onclick = () => {
       const m = members.find((x) => x.id === id);
-      const text = 'KaamSetu hisaab (' + $('tdate').value.slice(0, 7) + ')\n' + m.name + '\n' + d.dataset.sum;
+      const text = 'KaamNaka hisaab (' + $('tdate').value.slice(0, 7) + ')\n' + m.name + '\n' + d.dataset.sum;
       window.open('https://wa.me/' + (m.phone ? '91' + m.phone : '') + '?text=' + encodeURIComponent(text), '_blank', 'noopener');
     };
     const remove = el('button', 'Team se hatao');
@@ -1516,7 +1516,7 @@
     const names = members.filter((m) => going.includes(m.id)).map((m) => m.name);
     const place = $('dplace').value.trim();
     if (!names.length || !place) { alert('Jagah likho aur log chuno'); return; }
-    share('KaamSetu duty\nTareekh: ' + $('ddate').value.split('-').reverse().join('-') + '\nJagah: ' + place + '\nTime: ' + ($('dtime').value.trim() || '-') + '\n' + names.map((n, i) => (i + 1) + '. ' + n).join('\n'));
+    share('KaamNaka duty\nTareekh: ' + $('ddate').value.split('-').reverse().join('-') + '\nJagah: ' + place + '\nTime: ' + ($('dtime').value.trim() || '-') + '\n' + names.map((n, i) => (i + 1) + '. ' + n).join('\n'));
   };
   $('badd').onclick = () => {
     const item = $('bitem').value.trim();

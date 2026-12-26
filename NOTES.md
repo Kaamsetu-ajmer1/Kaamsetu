@@ -1,4 +1,4 @@
-# KaamSetu - project notes (26 Dec 2026)
+# KaamNaka (renamed from KaamSetu) - project notes
 
 Reply to the owner in Hinglish, short, step by step. Owner has only a phone, no laptop.
 
