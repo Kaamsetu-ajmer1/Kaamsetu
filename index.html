@@ -84,10 +84,11 @@
   #msgs + .lang { margin-left: 0; }
   .bubble { max-width: 85%; padding: 8px 12px; border-radius: 14px; background: #fff; margin-bottom: 6px; overflow-wrap: anywhere; }
   .bubble.mine { margin-left: auto; background: #DBEAFE; }
-  .ad { display: flex; gap: 10px; align-items: center; background: #FFF7ED; border: 1px solid #FDBA74; border-radius: 14px; padding: 10px 12px; margin-bottom: 12px; }
-  .ad div { flex: 1; min-width: 0; overflow-wrap: anywhere; }
-  .ad small { display: inline-block; border: 1px solid #9A3412; color: #9A3412; border-radius: 4px; padding: 0 4px; margin-right: 6px; font-weight: 700; }
-  .ad a { background: #C2410C; color: #fff; border-radius: 10px; padding: 12px 16px; text-decoration: none; font-weight: 700; }
+  .ad { border: 2px dashed #B45309; border-radius: 4px; background: #FEF08A; margin: 0 0 24px; overflow: hidden; text-align: center; overflow-wrap: anywhere; }
+  .ad small { display: block; background: #111827; color: #FDE047; padding: 4px; font-size: 12px; font-weight: 800; letter-spacing: 2px; }
+  .ad b { display: block; margin: 12px 12px 2px; font-size: 24px; font-weight: 900; color: #7C2D12; }
+  .ad span { display: block; margin: 0 12px; font-weight: 600; color: #111827; }
+  .ad a { display: block; margin: 12px; background: #BE123C; color: #fff; border-radius: 99px; padding: 12px; text-decoration: none; font-weight: 800; }
   [hidden] { display: none !important; }
 </style>
 </head>
@@ -501,22 +502,17 @@
     $('ad').hidden = quiet || !live.length;
     if ($('ad').hidden) return;
     const a = live[adTurn++ % live.length];
-    const info = el('div', '');
-    const top = el('p', '');
-    top.style.margin = '0';
     const name = el('b', '');
     name.textContent = a.shop;
     const offer = el('span', '');
     offer.textContent = a.offer;
-    top.append(el('small', 'Ad'), name);
-    info.append(top, offer);
-    const call = el('a', isInsta(a.insta) ? 'Instagram' : 'Call');
+    const call = el('a', isInsta(a.insta) ? 'Instagram page dekho ↗' : 'Abhi call karo');
     if (isInsta(a.insta)) {
       call.href = 'https://www.instagram.com/' + a.insta + '/';
       call.target = '_blank';
       call.rel = 'noopener';
     } else call.href = 'tel:+91' + a.phone;
-    $('ad').replaceChildren(info, call);
+    $('ad').replaceChildren(el('small', 'VIGYAPAN · AD'), name, offer, call);
   }
   fetch('ads.json', { cache: 'no-store' }).then((r) => r.json()).then((list) => { if (Array.isArray(list)) ads = list; showAd(currentTab); }).catch(() => {});
 
