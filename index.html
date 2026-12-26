@@ -59,10 +59,11 @@
   input[type=file], input[type=date] { padding: 10px; }
   .month { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; font-size: 18px; font-weight: 800; }
   .month button { width: 52px; height: 48px; border: 1px solid #CBD5E1; border-radius: 12px; background: #fff; font-size: 24px; }
-  .att { display: flex; align-items: center; gap: 8px; background: #fff; border-radius: 12px; padding: 6px 10px; margin-bottom: 6px; }
+  .att { display: flex; align-items: center; gap: 6px; background: #fff; border-radius: 12px; padding: 6px 10px; margin-bottom: 6px; }
   .att span { flex: 1; font-weight: 700; }
   .att small { display: block; font-weight: 400; color: #475569; }
-  .att button { width: 52px; height: 48px; border: 2px solid #CBD5E1; border-radius: 10px; background: #fff; color: #0F172A; font-size: 18px; font-weight: 800; }
+  .att input { width: 84px; flex: none; height: 48px; margin: 0; padding: 0 8px; }
+  .att button { flex: none; width: 44px; height: 48px; border: 2px solid #CBD5E1; border-radius: 10px; background: #fff; color: #0F172A; font-size: 18px; font-weight: 800; }
   .att button[aria-pressed="true"] { color: #fff; border-color: transparent; }
   .att .P[aria-pressed="true"] { background: #166534; }
   .att .H[aria-pressed="true"] { background: #92400E; }
@@ -162,18 +163,8 @@
       <p class="note">Sab mahino ka kul baaki: <b id="sAll">₹0</b></p>
       <label for="wage">Dihadi (₹ per din)</label>
       <input id="wage" type="tel" inputmode="numeric" maxlength="5">
-      <p class="note">P = aaya, ½ = aadha din, A = nahi aaya. Bas dabao, apne aap save hoga.</p>
+      <p class="note">P = aaya, ½ = aadha din, A = nahi aaya. Us din ka advance aage wale khaane mein likho. Sab apne aap save hota hai.</p>
       <div id="days"></div>
-      <form id="day" class="box" novalidate>
-        <h3>Advance likho</h3>
-        <label for="date">Tareekh</label>
-        <input id="date" type="date">
-        <label for="paid">Advance (₹)</label>
-        <input id="paid" type="tel" inputmode="numeric" maxlength="6">
-        <button class="main-btn">Advance save karo</button>
-        <p id="advSaved" role="status"></p>
-      </form>
-      <div id="advances"></div>
     </div>
 
     <div id="find" hidden>
@@ -233,7 +224,7 @@
     'Vaishali Nagar': 'वैशाली नगर', 'Adarsh Nagar': 'आदर्श नगर', 'Pushkar Road': 'पुष्कर रोड', 'Civil Lines': 'सिविल लाइन्स', 'Madar': 'मदार', 'Ramganj': 'रामगंज', 'Makhupura': 'माखुपुरा', 'Kotra': 'कोटड़ा',
     'Haazri aur hisaab': 'हाज़री और हिसाब', 'Is mahine din': 'इस महीने दिन', 'Is mahine kamai': 'इस महीने कमाई', 'Is mahine mila': 'इस महीने मिला', 'Kul baaki': 'कुल बाकी',
     'Tareekh': 'तारीख', 'Haazri (din)': 'हाज़री (दिन)', 'Kamai': 'कमाई', 'Advance': 'एडवांस', 'Is mahine baaki': 'इस महीने बाकी', 'Sab mahino ka kul baaki:': 'सब महीनों का कुल बाकी:',
-    'P = aaya, ½ = aadha din, A = nahi aaya. Bas dabao, apne aap save hoga.': 'P = आया, ½ = आधा दिन, A = नहीं आया। बस दबाओ, अपने आप सेव होगा।',
+    'P = aaya, ½ = aadha din, A = nahi aaya. Us din ka advance aage wale khaane mein likho. Sab apne aap save hota hai.': 'P = आया, ½ = आधा दिन, A = नहीं आया। उस दिन का एडवांस आगे वाले खाने में लिखो। सब अपने आप सेव होता है।',
     'Advance likho': 'एडवांस लिखो', 'Advance (₹)': 'एडवांस (₹)', 'Advance save karo': 'एडवांस सेव करो', 'Haazri': 'हाज़री', 'Poora din': 'पूरा दिन', 'Aadha din': 'आधा दिन', 'Chhutti / sirf paisa mila': 'छुट्टी / सिर्फ़ पैसा मिला',
     'Kamai (₹)': 'कमाई (₹)', 'Mila (₹)': 'मिला (₹)', 'Likh lo': 'लिख लो',
     'Meri profile': 'प्रोफ़ाइल', 'Kaam': 'काम', 'Hisaab': 'हिसाब', 'Account': 'खाता', 'Labour': 'मज़दूर', 'Post karo': 'पोस्ट करो', 'Mere kaam': 'मेरे काम',
@@ -432,34 +423,63 @@
     $('sDue').textContent = '₹' + (sum(now, 'earned') - sum(now, 'paid'));
     $('sAll').textContent = '₹' + (sum(entries, 'earned') - sum(entries, 'paid'));
 
+    if ($('days').dataset.month !== month) buildDays(y, m);
+    $('days').querySelectorAll('.att').forEach((row) => {
+      const id = row.dataset.id;
+      const e = entries.find((x) => x.id === id);
+      const adv = entries.find((x) => x.id === id + '_adv');
+      row.querySelector('small').textContent = e?.earned ? '₹' + e.earned : '';
+      row.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', e?.type === b.dataset.type));
+      const input = row.querySelector('input');
+      const total = (e?.paid || 0) + (adv?.paid || 0);
+      if (input !== document.activeElement) input.value = total || '';
+    });
+  }
+
+  function buildDays(y, m) {
     const last = month === today().slice(0, 7) ? Number(today().slice(8)) : new Date(y, m, 0).getDate();
     const rows = [];
     for (let n = last; n >= 1; n--) {
       const id = month + '-' + String(n).padStart(2, '0');
-      const e = entries.find((x) => x.id === id);
       const row = el('div', '');
       row.className = 'att';
+      row.dataset.id = id;
       const label = el('span', n + ' ' + new Date(y, m - 1, n).toLocaleDateString(lang === 'hi' ? 'hi-IN' : 'en-IN', { weekday: 'short' }));
-      if (e && e.earned) label.append(el('small', '₹' + e.earned));
+      label.append(el('small', ''));
       row.append(label);
       [['P', 'full', 1], ['½', 'half', 0.5], ['A', 'none', 0]].forEach(([text, type, part]) => {
         const b = el('button', text);
         b.type = 'button';
         b.className = text === '½' ? 'H' : text;
-        b.setAttribute('aria-pressed', e?.type === type);
-        b.onclick = () => mark(id, type, part, e);
+        b.dataset.type = type;
+        b.onclick = () => mark(id, type, part, entries.find((x) => x.id === id));
         row.append(b);
       });
+      const input = el('input', '');
+      input.type = 'tel';
+      input.inputMode = 'numeric';
+      input.maxLength = 6;
+      input.placeholder = '₹ Adv';
+      input.setAttribute('aria-label', 'Advance ' + id);
+      input.onchange = () => advance(id, input.value.trim());
+      row.append(input);
       rows.push(row);
     }
     $('days').replaceChildren(...rows);
+    $('days').dataset.month = month;
+  }
 
-    $('advances').replaceChildren(...now.filter((e) => e.paid > 0).sort((a, b) => b.id.localeCompare(a.id)).map((e) => {
-      const d = el('div', '');
-      d.className = 'att';
-      d.append(el('span', e.id.slice(0, 10).split('-').reverse().join('-')), el('b', '₹' + e.paid));
-      return d;
-    }));
+  async function advance(id, value) {
+    const paid = Number(value);
+    if (!Number.isInteger(paid) || paid < 0) { $('error').textContent = 'Advance mein sirf number likho'; scrollTo(0, 0); return; }
+    $('error').textContent = '';
+    const day = entries.find((x) => x.id === id);
+    const days = (name) => doc(db, 'users', auth.currentUser.uid, 'days', name);
+    try {
+      const writes = [setDoc(days(id + '_adv'), { type: 'none', earned: 0, paid })];
+      if (day?.paid) writes.push(setDoc(days(id), { type: day.type, earned: day.earned, paid: 0 }));
+      await Promise.all(writes);
+    } catch (err) { fail(err); }
   }
 
   async function mark(id, type, part, old) {
@@ -509,9 +529,6 @@
     }
     paint();
     showJobs();
-    $('day').reset();
-    $('date').value = today();
-    $('date').max = today();
     try { $('wage').value = localStorage.getItem('wage-' + auth.currentUser.uid) || $('rate').value; } catch { $('wage').value = $('rate').value; }
     stopDays = onSnapshot(collection(db, 'users', auth.currentUser.uid, 'days'), (s) => {
       entries = s.docs.map((x) => ({ id: x.id, ...x.data() }));
@@ -537,7 +554,8 @@
     allJobs = [];
     entries = [];
     month = today().slice(0, 7);
-    $('wage').value = $('advSaved').textContent = '';
+    $('wage').value = '';
+    $('days').dataset.month = '';
     stopDays?.();
     stopDays = null;
     showDays();
@@ -637,23 +655,7 @@
   $('next').onclick = () => moveMonth(1);
   $('wage').onchange = () => { try { localStorage.setItem('wage-' + auth.currentUser.uid, $('wage').value); } catch {} };
 
-  $('day').onsubmit = async (e) => {
-    e.preventDefault();
-    const date = $('date').value;
-    const paid = Number($('paid').value);
-    $('advSaved').textContent = '';
-    if (!date || $('paid').value === '' || !Number.isInteger(paid) || paid < 0) { $('advSaved').textContent = 'Tareekh aur rakam sahi bharo'; return; }
-    const id = date + '_adv';
-    const old = entries.find((x) => x.id === id);
-    if (old?.paid && !confirm('Is tareekh ka advance ₹' + old.paid + ' likha hai. Badal ke ₹' + paid + ' karein?')) return;
-    try {
-      await setDoc(doc(db, 'users', auth.currentUser.uid, 'days', id), { type: 'none', earned: 0, paid });
-      $('paid').value = '';
-      month = date.slice(0, 7);
-      showDays();
-      $('advSaved').textContent = 'Advance save ho gaya';
-    } catch (err) { fail(err); }
-  };
+
 </script>
 </body>
 </html>
