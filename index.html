@@ -41,6 +41,15 @@
   nav { position: fixed; bottom: 0; left: 0; right: 0; display: flex; background: #fff; border-top: 1px solid #E2E8F0; padding-bottom: env(safe-area-inset-bottom); }
   nav button { flex: 1; min-height: 62px; border: 0; border-top: 3px solid transparent; background: none; color: #475569; font-size: 14px; font-weight: 600; }
   nav button[aria-current="page"] { color: #1E3A8A; border-top-color: #1E3A8A; background: #EFF6FF; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0 18px; }
+  .chips button { min-height: 48px; padding: 8px 16px; border: 2px solid #CBD5E1; border-radius: 99px; background: #fff; color: #0F172A; font-size: 16px; }
+  .chips button[aria-pressed="true"] { background: #1E3A8A; border-color: #1E3A8A; color: #fff; font-weight: 700; }
+  .status { display: block; width: 100%; min-height: 76px; margin-bottom: 12px; border: 0; border-radius: 16px; background: #475569; color: #fff; font-size: 22px; font-weight: 800; }
+  .status small { display: block; font-size: 14px; font-weight: 400; }
+  .status[aria-pressed="true"] { background: #166534; }
+  .wa { background: #166534; }
+  .row { display: flex; gap: 8px; }
+  .row a { flex: 1; }
   [hidden] { display: none !important; }
 </style>
 </head>
@@ -94,19 +103,21 @@
       <button class="main-btn" id="postBtn">Kaam post karo</button>
     </form>
 
-    <form id="worker" class="box" novalidate hidden>
-      <h3>Aapki labour profile</h3>
-      <label for="skill">Hunar</label>
-      <select id="skill"><option>Mistri</option><option>Shuttering mistri</option><option>Helper</option><option>Road labour</option><option>JCB / Roller operator</option><option>Painter / Tiles / POP</option><option>Plumber / Electrician</option><option>Anya</option></select>
-      <label for="warea">Ilaaka</label>
-      <input id="warea" maxlength="60">
-      <label for="rate">Dihadi (₹ per din)</label>
-      <input id="rate" type="tel" inputmode="numeric" maxlength="5">
-      <label for="free">Aaj ka haal</label>
-      <select id="free"><option value="yes">Main khaali hoon</option><option value="no">Main busy hoon (list se hatao)</option></select>
-      <p>Khaali chunne par aapka naam aur number login karne walon ko dikhega.</p>
-      <button class="main-btn">Profile save karo</button>
-      <p id="saved" role="status"></p>
+    <form id="worker" novalidate hidden>
+      <button type="button" id="free" class="status" aria-pressed="true"></button>
+      <div class="box">
+        <h3>Aapka hunar</h3>
+        <div id="skills" class="chips"></div>
+        <h3>Ilaaka</h3>
+        <div id="areas" class="chips"></div>
+        <input id="warea" maxlength="60" aria-label="Apna ilaaka likho" placeholder="Apna ilaaka likho" hidden>
+        <h3>Dihadi (₹ per din)</h3>
+        <div id="rates" class="chips"></div>
+        <input id="rate" type="tel" inputmode="numeric" maxlength="5" aria-label="Dihadi">
+        <p class="note">"Khaali hoon" hone par aapka naam aur number login karne walon ko dikhega.</p>
+        <button class="main-btn">Save karo</button>
+        <p id="saved" role="status"></p>
+      </div>
     </form>
 
     <div id="find" hidden>
@@ -158,7 +169,7 @@
   const TABS = {
     Client: [['find', 'Labour'], ['post', 'Post karo'], ['list', 'Mere kaam'], ['account', 'Account']],
     Contractor: [['list', 'Kaam'], ['find', 'Labour'], ['post', 'Post karo'], ['account', 'Account']],
-    Labour: [['list', 'Kaam'], ['worker', 'Meri profile'], ['account', 'Account']]
+    Labour: [['worker', 'Meri profile'], ['list', 'Kaam'], ['account', 'Account']]
   };
   function openTab(id) {
     ['find', 'post', 'list', 'worker', 'account'].forEach((s) => { $(s).hidden = s !== id; });
@@ -186,15 +197,65 @@
       b.onclick = () => { if (confirm('Post hatana hai?')) deleteDoc(doc(db, 'jobs', id)).catch(fail); };
       d.append(b);
     } else {
-      const a = el('a', 'Call karo');
-      a.className = 'call main-btn';
-      a.href = 'tel:+91' + job.phone;
-      d.append(a);
+      d.append(contact(job.phone));
     }
     return d;
   }
 
   const empty = (text) => { const p = el('p', text); p.className = 'empty'; return p; };
+
+  const SKILLS = ['Mistri', 'Shuttering mistri', 'Helper', 'Road labour', 'JCB / Roller operator', 'Painter / Tiles / POP', 'Plumber / Electrician', 'Anya'];
+  const AREAS = ['Vaishali Nagar', 'Adarsh Nagar', 'Pushkar Road', 'Civil Lines', 'Madar', 'Ramganj', 'Makhupura', 'Kotra', 'Anya'];
+  const RATES = ['500', '600', '700', '800', '900', '1000'];
+  let skill = '';
+  let area = '';
+  let free = true;
+
+  function chips(id, options, selected, pick) {
+    $(id).replaceChildren(...options.map((o) => {
+      const b = el('button', o);
+      b.type = 'button';
+      b.setAttribute('aria-pressed', o === selected);
+      b.onclick = () => { pick(o); paint(); };
+      return b;
+    }));
+  }
+
+  function paint() {
+    chips('skills', SKILLS, skill, (v) => { skill = v; });
+    chips('areas', AREAS, area, (v) => { area = v; });
+    chips('rates', RATES, $('rate').value, (v) => { $('rate').value = v; });
+    $('warea').hidden = area !== 'Anya';
+    $('free').setAttribute('aria-pressed', free);
+    $('free').replaceChildren(free ? 'Main khaali hoon ✓' : 'Main busy hoon', el('small', 'Badalne ke liye dabao'));
+  }
+
+  function contact(phone) {
+    const row = el('div', '');
+    row.className = 'row';
+    const call = el('a', 'Call karo');
+    call.className = 'call main-btn';
+    call.href = 'tel:+91' + phone;
+    const wa = el('a', 'WhatsApp');
+    wa.className = 'call main-btn wa';
+    wa.href = 'https://wa.me/91' + phone;
+    wa.target = '_blank';
+    wa.rel = 'noopener';
+    row.append(call, wa);
+    return row;
+  }
+
+  async function saveWorker() {
+    const place = area === 'Anya' ? $('warea').value.trim() : area;
+    const rate = $('rate').value.trim();
+    $('saved').textContent = '';
+    if (!skill || !place || !/^[0-9]{2,5}$/.test(rate)) { $('error').textContent = 'Hunar, ilaaka aur dihadi chuno'; scrollTo(0, 0); return; }
+    try {
+      await setDoc(doc(db, 'workers', auth.currentUser.uid), { skill, area: place, rate, free, name: profile.name, phone: profile.phone });
+      $('error').textContent = '';
+      $('saved').textContent = free ? 'Save ho gaya. Ab log aapko dhoond sakte hain.' : 'Save ho gaya. Aap list mein nahi dikhoge.';
+    } catch (err) { fail(err); }
+  }
 
   function showWorkers() {
     const want = $('filter').value;
@@ -202,26 +263,26 @@
     $('workers').replaceChildren(...(list.length ? list.map((w) => {
       const d = el('div', '');
       d.className = 'job';
-      const a = el('a', 'Call karo');
-      a.className = 'call main-btn';
-      a.href = 'tel:+91' + w.phone;
       const tag = el('span', w.skill);
       tag.className = 'tag';
       const price = el('p', '₹' + w.rate + ' per din');
       price.className = 'price';
-      d.append(tag, el('h4', w.name), el('p', w.area + ', Ajmer'), price, a);
+      d.append(tag, el('h4', w.name), el('p', w.area + ', Ajmer'), price, contact(w.phone));
       return d;
     }) : [empty('Abhi koi khaali labour nahi hai.')]));
   }
 
   async function labour() {
     const snap = await getDoc(doc(db, 'workers', auth.currentUser.uid));
-    if (!snap.exists()) return;
-    const w = snap.data();
-    $('skill').value = w.skill;
-    $('warea').value = w.area;
-    $('rate').value = w.rate;
-    $('free').value = w.free ? 'yes' : 'no';
+    if (snap.exists()) {
+      const w = snap.data();
+      skill = w.skill;
+      area = AREAS.includes(w.area) ? w.area : 'Anya';
+      $('warea').value = area === 'Anya' ? w.area : '';
+      $('rate').value = w.rate;
+      free = w.free;
+    }
+    paint();
   }
 
   function home() {
@@ -235,6 +296,9 @@
       return b;
     }));
     $('worker').reset();
+    skill = area = '';
+    free = true;
+    paint();
     $('saved').textContent = '';
     stopWorkers?.();
     stopWorkers = null;
@@ -275,16 +339,9 @@
 
   $('filter').onchange = showWorkers;
 
-  $('worker').onsubmit = async (e) => {
-    e.preventDefault();
-    const w = { skill: $('skill').value, area: $('warea').value.trim(), rate: $('rate').value.trim(), free: $('free').value === 'yes' };
-    if (!w.area || !/^[0-9]{2,5}$/.test(w.rate)) { $('error').textContent = 'Ilaaka aur dihadi sahi bharo'; return; }
-    try {
-      await setDoc(doc(db, 'workers', auth.currentUser.uid), { ...w, name: profile.name, phone: profile.phone });
-      $('error').textContent = '';
-      $('saved').textContent = 'Profile save ho gayi';
-    } catch (err) { fail(err); }
-  };
+  $('worker').onsubmit = (e) => { e.preventDefault(); saveWorker(); };
+  $('free').onclick = () => { free = !free; paint(); saveWorker(); };
+  $('rate').oninput = paint;
 
   $('google').onclick = () => signInWithPopup(auth, new GoogleAuthProvider()).catch(fail);
   $('logout').onclick = () => signOut(auth);
