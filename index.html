@@ -456,6 +456,19 @@
       <select id="newRole"><option value="Client">Client: kaam karwana hai</option><option value="Contractor">Contractor / Thekedaar</option><option value="Labour">Labour / Mistri</option></select>
       <button type="button" class="second" id="switch">Is role mein jao</button>
       <button type="button" class="link" id="logout">Logout</button>
+      <button type="button" class="second" id="adminBtn" hidden>🛡️ Admin panel</button>
+    </div>
+
+    <div id="admin" hidden>
+      <h3>🛡️ Admin panel</h3>
+      <div id="stats" class="box"></div>
+      <h3>Reports</h3>
+      <div id="reportList"></div>
+      <h3>Kaam ki post</h3>
+      <div id="adminJobs"></div>
+      <h3>Users</h3>
+      <input id="userFind" type="search" placeholder="Naam ya number likho" aria-label="User dhoondo">
+      <div id="userList"></div>
     </div>
   </section>
 </main>
@@ -535,7 +548,7 @@
   function showAd(tab) {
     const isInsta = (x) => /^[A-Za-z0-9._]{1,30}$/.test(x || '');
     const live = ads.filter((a) => a && a.shop && a.offer && (isInsta(a.insta) || /^[6-9]\d{9}$/.test(a.phone)) && a.until >= today());
-    const quiet = ['chat', 'account', 'post', 'team', 'book'].includes(tab);
+    const quiet = ['chat', 'account', 'post', 'team', 'book', 'admin'].includes(tab);
     $('ad').hidden = quiet || !live.length;
     if ($('ad').hidden) return;
     const a = live[adTurn++ % live.length];
@@ -556,7 +569,7 @@
   function openTab(id) {
     currentTab = id;
     showAd(id);
-    ['find', 'post', 'list', 'worker', 'book', 'account', 'team', 'shop', 'shops', 'money', 'chat', 'crew', 'feed'].forEach((s) => { $(s).hidden = s !== id; });
+    ['find', 'post', 'list', 'worker', 'book', 'account', 'team', 'shop', 'shops', 'money', 'chat', 'crew', 'feed', 'admin'].forEach((s) => { $(s).hidden = s !== id; });
     $('nav').querySelectorAll('button').forEach((b) => {
       b.dataset.tab === id ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current');
     });
@@ -1970,6 +1983,7 @@
     const client = profile.role === 'Client';
     $('hello').textContent = 'Namaste, ' + profile.name + '!';
     $('info').textContent = profile.role + ' · ' + profile.phone;
+    $('adminBtn').hidden = auth.currentUser.email !== ADMIN || !auth.currentUser.emailVerified;
     $('listTitle').textContent = client ? 'Aapke post kiye kaam' : 'Naye kaam';
     show('home');
     openTab(tabs[0][0]);
@@ -2150,6 +2164,83 @@
   };
 
   $('msgs').onclick = () => { closeThread(); openTab('chat'); };
+
+  // Asli suraksha firestore.rules mein hai; ye sirf button dikhane ke liye hai
+  const ADMIN = 'sahilkhansahilbithur@gmail.com';
+  let adminUsers = [];
+  let blockedIds = new Set();
+  const rows = async (...args) => (await getDocs(query(...args))).docs.map((x) => ({ ...x.data(), id: x.id }));
+
+  function adminCard(lines, ...buttons) {
+    const d = raw('div', '', 'job');
+    d.append(...lines.map((line) => raw('p', line)), ...buttons);
+    return d;
+  }
+  function adminButton(label, question, run) {
+    const b = press(label, async () => { if (confirm(question)) { await run(); await showAdmin(); } });
+    b.className = 'link';
+    return b;
+  }
+  const block = (uid) => Promise.all([
+    setDoc(doc(db, 'blocked', uid), { at: serverTimestamp() }),
+    deleteDoc(doc(db, 'workers', uid)),
+    deleteDoc(doc(db, 'shops', uid))
+  ]);
+
+  function showUsers() {
+    const q = $('userFind').value.trim().toLowerCase();
+    const list = adminUsers.filter((u) => !q || (u.name + ' ' + u.phone).toLowerCase().includes(q)).slice(0, 50);
+    $('userList').replaceChildren(...(list.length ? list.map((u) => adminCard(
+      [u.name + ' · ' + u.role, u.phone + (blockedIds.has(u.id) ? ' · BLOCKED' : '')],
+      u.id === myId() ? raw('span', 'Aap') : blockedIds.has(u.id)
+        ? adminButton('Unblock karo', u.name + ' ko unblock karna hai?', () => deleteDoc(doc(db, 'blocked', u.id)))
+        : adminButton('Block karo', u.name + ' ko block karna hai?', () => block(u.id))
+    )) : [empty('Koi user nahi mila.')]));
+  }
+
+  async function showAdmin() {
+    const users = collection(db, 'users');
+    const [total, clients, contractors, labour, postCount, jobCount, reports, jobs, allUsers, blocked] = await Promise.all([
+      countOf('users'),
+      ...['Client', 'Contractor', 'Labour'].map(async (role) => (await getCountFromServer(query(users, where('role', '==', role)))).data().count),
+      countOf('posts'),
+      countOf('jobs'),
+      rows(collection(db, 'reports'), limit(50)),
+      rows(collection(db, 'jobs'), orderBy('createdAt', 'desc'), limit(20)),
+      rows(users, limit(500)),
+      rows(collection(db, 'blocked'))
+    ]);
+    adminUsers = allUsers;
+    blockedIds = new Set(blocked.map((x) => x.id));
+    const nameOf = (id) => allUsers.find((u) => u.id === id)?.name || 'Unknown';
+    $('stats').replaceChildren(...['Total users: ' + total, 'Client: ' + clients + ' · Contractor: ' + contractors + ' · Labour: ' + labour, 'Social post: ' + postCount + ' · Kaam post: ' + jobCount].map((x) => raw('p', x)));
+    const cards = await Promise.all(reports.map(async (r) => {
+      const done = adminButton('Report hatao', 'Ye report hatani hai?', () => deleteDoc(doc(db, 'reports', r.id)));
+      const lines = ['Shikayat: ' + r.reason, 'Kisne ki: ' + nameOf(r.by)];
+      if (!r.about.startsWith('post:')) {
+        lines.push('Kiske baare mein: ' + nameOf(r.about));
+        return adminCard(lines, done, ...(allUsers.some((u) => u.id === r.about) ? [adminButton('User block karo', 'Is user ko block karna hai?', () => block(r.about))] : []));
+      }
+      const postRef = doc(db, 'posts', r.about.slice(5));
+      const snap = await getDoc(postRef);
+      if (!snap.exists()) return adminCard([...lines, 'Post pehle hi hat chuki hai'], done);
+      const post = snap.data();
+      lines.push('Post (' + post.name + '): ' + post.text);
+      const card = adminCard(lines, done,
+        adminButton('Post hatao', 'Ye post hatani hai?', () => deleteDoc(postRef)),
+        adminButton('User block karo', post.name + ' ko block karna hai?', () => block(post.uid)));
+      if (post.photo) { const img = raw('img', '', 'shot'); img.src = post.photo; img.alt = 'Report ki gayi photo'; card.prepend(img); }
+      return card;
+    }));
+    $('reportList').replaceChildren(...(cards.length ? cards : [empty('Koi report nahi.')]));
+    $('adminJobs').replaceChildren(...(jobs.length ? jobs.map((j) => adminCard(
+      [j.title + ' · ' + j.area, j.name + ' · ' + j.pay],
+      adminButton('Hatao', 'Ye kaam post hatani hai?', () => deleteDoc(doc(db, 'jobs', j.id)))
+    )) : [empty('Koi post nahi.')]));
+    showUsers();
+  }
+  $('adminBtn').onclick = () => { openTab('admin'); showAdmin().catch(fail); };
+  $('userFind').oninput = showUsers;
 
   let feedView = 'all';
   let feedRun = 0;

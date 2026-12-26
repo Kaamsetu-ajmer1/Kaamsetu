@@ -51,3 +51,5 @@ Ads: local shop banners come from ads.json: [{"shop":"","offer":"","phone":"10 d
 - 📸 header button: posts, likes, comments, follow, bio; collections social, posts. Videos skipped (free plan).
 - Chat stays request-based. Labour can never read another user phone.
 - Needs latest firestore.rules published.
+
+- Admin panel (Account tab) only for owner email; rules isAdmin(), blocked/{uid}.
