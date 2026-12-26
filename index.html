@@ -80,6 +80,10 @@
   .xs { border: 0; background: none; color: #B91C1C; min-height: 44px; }
   #shopList { display: flex; flex-direction: column; }
   textarea { width: 100%; font: inherit; margin: 6px 0 14px; padding: 12px; border: 1px solid #CBD5E1; border-radius: 12px; }
+  #msgs { margin-left: auto; min-height: 44px; padding: 0 12px; border: 1px solid #ffffff80; border-radius: 10px; background: none; color: #fff; font-weight: 700; }
+  #msgs + .lang { margin-left: 0; }
+  .bubble { max-width: 85%; padding: 8px 12px; border-radius: 14px; background: #fff; margin-bottom: 6px; overflow-wrap: anywhere; }
+  .bubble.mine { margin-left: auto; background: #DBEAFE; }
   [hidden] { display: none !important; }
 </style>
 </head>
@@ -87,6 +91,7 @@
 <header>
   <img src="icon-192.png" alt="">
   <div><h1>KaamNaka</h1><p>Ajmer mein kaam aur kaarigar, ek jagah</p></div>
+  <button type="button" id="msgs" hidden>💬</button>
   <button type="button" id="lang" class="lang">हिंदी</button>
 </header>
 <main>
@@ -156,7 +161,7 @@
       <label for="jphoto">Kaam ki photo (zaroori nahi)</label>
       <input id="jphoto" type="file" accept="image/*">
       <img id="jpreview" alt="Kaam ki photo" style="max-width:100%;border-radius:10px" hidden>
-      <p>Aapka naam aur mobile number login karne walon ko dikhega. Post sirf aaj ke din dikhega.</p>
+      <p>Aapka naam dikhega. Number sirf tab, jab aap request accept karoge. Post sirf aaj ke din dikhega.</p>
       <button class="main-btn" id="postBtn">Kaam post karo</button>
     </form>
 
@@ -317,7 +322,7 @@
         <input id="rprice" type="tel" inputmode="numeric" maxlength="7">
         <button type="button" class="second" id="addRate">Rate jodo</button>
         <div id="myRates"></div>
-        <p class="note">Ye profile, photo aur aapka number login karne walon ko dikhega.</p>
+        <p class="note">Ye profile aur photo sabko dikhegi. Number sirf request accept karne par.</p>
         <button class="main-btn">Profile post karo</button>
         <p id="shopSaved" role="status"></p>
       </form>
@@ -328,6 +333,20 @@
       <input id="shopArea" aria-label="Ilaaka se dhoondo" placeholder="Ilaaka se dhoondo">
       <label><input id="onlyFav" type="checkbox" style="width:24px;height:24px;vertical-align:middle;margin:0 8px 0 0">Sirf pasand wale</label>
       <div id="shopList"></div>
+    </div>
+
+    <div id="chat" hidden>
+      <div id="inbox"></div>
+      <div id="thread" hidden>
+        <button type="button" class="second" id="back">‹ Wapas</button>
+        <h3 id="tname3"></h3>
+        <div id="tcontact"></div>
+        <div id="bubbles" style="margin:12px 0"></div>
+        <form id="send" class="row" novalidate>
+          <input id="text" maxlength="500" aria-label="Message" placeholder="Message likho" style="flex:1">
+          <button class="main-btn" style="width:auto;padding:0 16px;margin:6px 0 14px">Bhejo</button>
+        </form>
+      </div>
     </div>
 
     <div id="money" hidden>
@@ -440,7 +459,7 @@
   const show = (id) => {
     $('loading').hidden = true;
     ['start', 'profile', 'home'].forEach((s) => { $(s).hidden = s !== id; });
-    $('nav').hidden = id !== 'home';
+    $('nav').hidden = $('msgs').hidden = id !== 'home';
   };
   const TABS = {
     Client: [['find', 'Labour'], ['shops', 'Thekedaar'], ['post', 'Post'], ['list', 'Mere kaam'], ['money', 'Hisaab'], ['account', 'Account']],
@@ -448,7 +467,7 @@
     Labour: [['worker', 'Meri profile'], ['list', 'Kaam'], ['book', 'Hisaab'], ['account', 'Account']]
   };
   function openTab(id) {
-    ['find', 'post', 'list', 'worker', 'book', 'account', 'team', 'shop', 'shops', 'money'].forEach((s) => { $(s).hidden = s !== id; });
+    ['find', 'post', 'list', 'worker', 'book', 'account', 'team', 'shop', 'shops', 'money', 'chat'].forEach((s) => { $(s).hidden = s !== id; });
     $('nav').querySelectorAll('button').forEach((b) => {
       b.dataset.tab === id ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current');
     });
@@ -467,7 +486,7 @@
 
   async function repost(id, job) {
     try {
-      await addDoc(collection(db, 'jobs'), { ...Object.fromEntries(EXTRA.filter((k) => job[k]).map((k) => [k, job[k]])), title: job.title, cat: job.cat, area: job.area, pay: job.pay, uid: auth.currentUser.uid, name: profile.name, phone: profile.phone, createdAt: serverTimestamp() });
+      await addDoc(collection(db, 'jobs'), { ...Object.fromEntries(EXTRA.filter((k) => job[k]).map((k) => [k, job[k]])), title: job.title, cat: job.cat, area: job.area, pay: job.pay, uid: auth.currentUser.uid, name: profile.name, createdAt: serverTimestamp() });
       await deleteDoc(doc(db, 'jobs', id));
     } catch (e) { fail(e); }
   }
@@ -510,7 +529,7 @@
       }
       d.append(b);
     } else {
-      d.append(contact(job.phone), reportButton(job.uid));
+      d.append(requestBox(job.uid, job.name, job.title), reportButton(job.uid));
     }
     return d;
   }
@@ -1159,7 +1178,7 @@
     d.append(photos, rateTable(x.rates || []));
     const stars = el('div', '');
     d.append(stars);
-    if (id !== auth.currentUser.uid) { d.append(contact(x.phone), reportButton(id)); ratingBox(id, stars); }
+    if (id !== auth.currentUser.uid) { d.append(requestBox(id, x.name, 'Profile'), reportButton(id)); ratingBox(id, stars); }
     return d;
   }
 
@@ -1266,7 +1285,148 @@
     }));
   }
 
+  let requests = [];
+  let stopReq = [];
+  let stopMsgs = null;
+  let openId = '';
+  const phones = {};
+
+  const reqWith = (uid) => requests.find((r) => r.from === uid || r.to === uid);
+  const otherOf = (r) => r.from === auth.currentUser.uid ? { uid: r.to, name: r.toName } : { uid: r.from, name: r.fromName };
+
+  function revealed(box, uid) {
+    if (phones[uid]) { box.replaceChildren(contact(phones[uid])); return; }
+    box.replaceChildren(el('p', 'Number aa raha hai...'));
+    getDoc(doc(db, 'users', uid)).then((snap) => {
+      if (!snap.exists()) return;
+      phones[uid] = snap.data().phone;
+      box.replaceChildren(contact(phones[uid]));
+    }).catch(fail);
+  }
+
+  function fillRequest(box) {
+    const { uid, name, about } = box.dataset;
+    const r = reqWith(uid);
+    if (!r) {
+      const b = el('button', 'Request bhejo');
+      b.type = 'button';
+      b.className = 'main-btn';
+      b.onclick = () => sendRequest(uid, name, about);
+      box.replaceChildren(b);
+      return;
+    }
+    const open = el('button', r.status === 'accepted' ? 'Chat karo' : r.status === 'rejected' ? 'Request mana ho gayi' : r.from === auth.currentUser.uid ? 'Request bheji hai (jawab baaki)' : 'Aapko request aayi hai: dekho');
+    open.type = 'button';
+    open.className = 'second';
+    open.onclick = () => openThread(r.id);
+    if (r.status === 'accepted') {
+      const numbers = el('div', '');
+      revealed(numbers, uid);
+      box.replaceChildren(numbers, open);
+    } else box.replaceChildren(open);
+  }
+
+  function requestBox(uid, name, about) {
+    const box = el('div', '');
+    box.className = 'reqbox';
+    Object.assign(box.dataset, { uid, name, about: String(about).slice(0, 80) });
+    fillRequest(box);
+    return box;
+  }
+
+  async function sendRequest(to, toName, about) {
+    const msg = (prompt(toName + ' ko ek message likho:') || '').trim().slice(0, 200);
+    if (!msg) return;
+    const from = auth.currentUser.uid;
+    try {
+      await setDoc(doc(db, 'requests', from + '_' + to), { from, to, fromName: profile.name, toName, fromRole: profile.role, about, msg, status: 'pending', at: serverTimestamp() });
+    } catch (e) { fail(e); }
+  }
+
+  function showInbox() {
+    const me = auth.currentUser.uid;
+    const waiting = requests.filter((r) => r.to === me && r.status === 'pending').length;
+    $('msgs').textContent = waiting ? '💬 ' + waiting : '💬';
+    $('msgs').setAttribute('aria-label', 'Request aur message' + (waiting ? ', ' + waiting + ' nayi' : ''));
+    const time = (r) => r.at?.toMillis?.() || Date.now();
+    $('inbox').replaceChildren(el('h3', 'Request aur message'), ...(requests.length ? [...requests].sort((a, b) => time(b) - time(a)).map((r) => {
+      const d = el('div', '');
+      d.className = 'job';
+      const who = otherOf(r);
+      d.append(el('h4', who.name), el('p', (r.from === me ? 'Aapne bheji' : 'Aayi hai') + ' · ' + r.about), el('p', '"' + r.msg + '"'));
+      const button = (label, cls, run) => {
+        const b = el('button', label);
+        b.type = 'button';
+        b.className = cls;
+        b.onclick = run;
+        d.append(b);
+      };
+      const ref = doc(db, 'requests', r.id);
+      if (r.status === 'accepted') button('Chat karo', 'main-btn', () => openThread(r.id));
+      else if (r.status === 'rejected') d.append(el('p', 'Mana ho gayi'));
+      else if (r.to === me) {
+        button('Accept karo', 'main-btn wa', () => setDoc(ref, { status: 'accepted' }, { merge: true }).catch(fail));
+        button('Mana karo', 'link', () => setDoc(ref, { status: 'rejected' }, { merge: true }).catch(fail));
+      } else d.append(el('p', 'Jawab ka intezaar hai'));
+      if (r.to === me && r.status !== 'pending') button('Hatao', 'link', () => { if (confirm('Ye request hatani hai?')) deleteDoc(ref).catch(fail); });
+      return d;
+    }) : [empty('Abhi koi request nahi hai.')]));
+  }
+
+  function closeThread() {
+    stopMsgs?.();
+    stopMsgs = null;
+    openId = '';
+    $('bubbles').replaceChildren();
+    $('thread').hidden = true;
+    $('inbox').hidden = false;
+  }
+
+  function openThread(id) {
+    closeThread();
+    openTab('chat');
+    const r = requests.find((x) => x.id === id);
+    if (!r || r.status !== 'accepted') return;
+    openId = id;
+    const who = otherOf(r);
+    $('inbox').hidden = true;
+    $('thread').hidden = false;
+    $('tname3').textContent = who.name;
+    revealed($('tcontact'), who.uid);
+    stopMsgs = onSnapshot(query(collection(db, 'requests', id, 'messages'), orderBy('at', 'desc'), limit(100)), (snap) => {
+      const all = [{ by: r.from, text: r.msg }, ...snap.docs.map((x) => x.data()).reverse()];
+      $('bubbles').replaceChildren(...all.map((m) => {
+        const b = el('div', m.text);
+        b.className = m.by === auth.currentUser.uid ? 'bubble mine' : 'bubble';
+        return b;
+      }));
+    }, fail);
+  }
+
+  function startRequests() {
+    const me = auth.currentUser.uid;
+    const parts = { from: [], to: [] };
+    stopReq = ['from', 'to'].map((side) => onSnapshot(query(collection(db, 'requests'), where(side, '==', me)), (snap) => {
+      parts[side] = snap.docs.map((x) => ({ ...x.data(), id: x.id }));
+      requests = [...new Map([...parts.from, ...parts.to].map((r) => [r.id, r])).values()];
+      showInbox();
+      document.querySelectorAll('.reqbox').forEach(fillRequest);
+      if (openId && !requests.some((r) => r.id === openId && r.status === 'accepted')) closeThread();
+    }, fail));
+  }
+
+  function stopRequests() {
+    stopReq.forEach((f) => f());
+    stopReq = [];
+    closeThread();
+    requests = [];
+    Object.keys(phones).forEach((k) => delete phones[k]);
+    $('inbox').replaceChildren();
+    $('msgs').textContent = '💬';
+  }
+
   function stopExtra() {
+    stopRequests();
     stopTeam?.();
     stopShops?.();
     stopTeam = stopShops = null;
@@ -1307,6 +1467,7 @@
 
   async function startExtra() {
     stopExtra();
+    startRequests();
     if (profile.role === 'Contractor') {
       $('tdate').value = $('tdate').max = today();
       const next = new Date(today() + 'T12:00:00');
@@ -1578,6 +1739,16 @@
     } catch (err) { fail(err); }
   };
 
+  $('msgs').onclick = () => { closeThread(); openTab('chat'); };
+  $('back').onclick = closeThread;
+  $('send').onsubmit = async (e) => {
+    e.preventDefault();
+    const text = $('text').value.trim();
+    if (!text || !openId) return;
+    $('text').value = '';
+    try { await addDoc(collection(db, 'requests', openId, 'messages'), { by: auth.currentUser.uid, text, at: serverTimestamp() }); } catch (err) { $('text').value = text; fail(err); }
+  };
+
   $('addRate').onclick = () => {
     const item = $('ritem').value.trim();
     const rate = Number($('rprice').value);
@@ -1610,7 +1781,7 @@
   };
   $('shopForm').onsubmit = async (e) => {
     e.preventDefault();
-    const data = { about: $('about').value.trim(), exp: $('sexp').value.trim(), area: $('sarea').value.trim(), photos: shopPhotos, rates: shopRates, name: profile.name, phone: profile.phone };
+    const data = { about: $('about').value.trim(), exp: $('sexp').value.trim(), area: $('sarea').value.trim(), photos: shopPhotos, rates: shopRates, name: profile.name };
     if (!data.about || !data.area) { $('shopSaved').textContent = 'Kaam aur ilaaka likho'; return; }
     try {
       await setDoc(doc(db, 'shops', auth.currentUser.uid), data);
@@ -1666,7 +1837,7 @@
     job.pay = job.pay || (itemsTotal(jobItems) ? String(itemsTotal(jobItems)) : 'Rate batao');
     $('postBtn').disabled = true;
     try {
-      await addDoc(collection(db, 'jobs'), { ...job, uid: auth.currentUser.uid, name: profile.name, phone: profile.phone, createdAt: serverTimestamp() });
+      await addDoc(collection(db, 'jobs'), { ...job, uid: auth.currentUser.uid, name: profile.name, createdAt: serverTimestamp() });
       $('post').reset();
       clearJobForm();
       openTab('list');

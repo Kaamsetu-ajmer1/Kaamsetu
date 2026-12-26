@@ -3,8 +3,50 @@ service cloud.firestore {
   match /databases/{database}/documents {
     function text(v, max) { return v is string && v.size() > 0 && v.size() <= max; }
 
+    function accepted(a, b) {
+      return exists(/databases/$(database)/documents/requests/$(a + '_' + b))
+        && get(/databases/$(database)/documents/requests/$(a + '_' + b)).data.status == 'accepted';
+    }
+
+    match /requests/{id} {
+      allow read: if request.auth != null
+        && (resource.data.from == request.auth.uid || resource.data.to == request.auth.uid);
+      allow create: if request.auth != null
+        && request.resource.data.keys().hasOnly(['from', 'to', 'fromName', 'toName', 'fromRole', 'about', 'msg', 'status', 'at'])
+        && request.resource.data.from == request.auth.uid
+        && request.resource.data.to != request.auth.uid
+        && id == request.resource.data.from + '_' + request.resource.data.to
+        && !exists(/databases/$(database)/documents/requests/$(request.resource.data.to + '_' + request.auth.uid))
+        && request.resource.data.fromName == get(/databases/$(database)/documents/users/$(request.auth.uid)).data.name
+        && text(request.resource.data.toName, 50)
+        && text(request.resource.data.fromRole, 20)
+        && text(request.resource.data.about, 80)
+        && text(request.resource.data.msg, 200)
+        && request.resource.data.status == 'pending'
+        && request.resource.data.at == request.time;
+      allow update: if request.auth != null && resource.data.to == request.auth.uid
+        && resource.data.status == 'pending'
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status'])
+        && request.resource.data.status in ['accepted', 'rejected'];
+      allow delete: if request.auth != null && resource.data.to == request.auth.uid;
+
+      match /messages/{m} {
+        allow read: if request.auth != null
+          && get(/databases/$(database)/documents/requests/$(id)).data.status == 'accepted'
+          && request.auth.uid in [get(/databases/$(database)/documents/requests/$(id)).data.from, get(/databases/$(database)/documents/requests/$(id)).data.to];
+        allow create: if request.auth != null
+          && get(/databases/$(database)/documents/requests/$(id)).data.status == 'accepted'
+          && request.auth.uid in [get(/databases/$(database)/documents/requests/$(id)).data.from, get(/databases/$(database)/documents/requests/$(id)).data.to]
+          && request.resource.data.keys().hasOnly(['by', 'text', 'at'])
+          && request.resource.data.by == request.auth.uid
+          && text(request.resource.data.text, 500)
+          && request.resource.data.at == request.time;
+      }
+    }
+
     match /users/{uid} {
-      allow read: if request.auth != null && request.auth.uid == uid;
+      allow read: if request.auth != null
+        && (request.auth.uid == uid || accepted(request.auth.uid, uid) || accepted(uid, request.auth.uid));
       allow create, update: if request.auth != null && request.auth.uid == uid
         && request.resource.data.keys().hasOnly(['role', 'name', 'phone'])
         && request.resource.data.role in ['Client', 'Contractor', 'Labour']
@@ -22,8 +64,10 @@ service cloud.firestore {
     }
 
     match /workers/{uid} {
-      allow get: if request.auth != null && (request.auth.uid == uid || resource.data.free == true);
-      allow list: if request.auth != null && resource.data.free == true;
+      allow get: if request.auth != null && (request.auth.uid == uid || (resource.data.free == true
+        && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role in ['Client', 'Contractor']));
+      allow list: if request.auth != null && resource.data.free == true
+        && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role in ['Client', 'Contractor'];
       allow create, update: if request.auth != null && request.auth.uid == uid
         && request.resource.data.keys().hasOnly(['skills', 'area', 'rate', 'free', 'freeDate', 'exp', 'team', 'photo', 'name', 'phone'])
         && request.resource.data.freeDate is string && request.resource.data.freeDate.size() == 10
@@ -64,7 +108,7 @@ service cloud.firestore {
     match /shops/{uid} {
       allow read: if request.auth != null;
       allow create, update: if request.auth != null && request.auth.uid == uid
-        && request.resource.data.keys().hasOnly(['about', 'exp', 'area', 'photos', 'rates', 'name', 'phone'])
+        && request.resource.data.keys().hasOnly(['about', 'exp', 'area', 'photos', 'rates', 'name'])
         && text(request.resource.data.about, 300)
         && text(request.resource.data.area, 60)
         && request.resource.data.exp is string && request.resource.data.exp.size() <= 2
@@ -73,14 +117,13 @@ service cloud.firestore {
         && (request.resource.data.photos.size() < 1 || request.resource.data.photos[0].size() <= 60000)
         && (request.resource.data.photos.size() < 2 || request.resource.data.photos[1].size() <= 60000)
         && (request.resource.data.photos.size() < 3 || request.resource.data.photos[2].size() <= 60000)
-        && request.resource.data.name == get(/databases/$(database)/documents/users/$(request.auth.uid)).data.name
-        && request.resource.data.phone == get(/databases/$(database)/documents/users/$(request.auth.uid)).data.phone;
+        && request.resource.data.name == get(/databases/$(database)/documents/users/$(request.auth.uid)).data.name;
     }
 
     match /jobs/{id} {
       allow read: if request.auth != null;
       allow create: if request.auth != null
-        && request.resource.data.keys().hasOnly(['title', 'cat', 'area', 'pay', 'uid', 'name', 'phone', 'createdAt', 'photo', 'details', 'mat', 'incl', 'excl', 'items'])
+        && request.resource.data.keys().hasOnly(['title', 'cat', 'area', 'pay', 'uid', 'name', 'createdAt', 'photo', 'details', 'mat', 'incl', 'excl', 'items'])
         && request.resource.data.get('details', '') is string && request.resource.data.get('details', '').size() <= 500
         && request.resource.data.get('mat', '') is string && request.resource.data.get('mat', '').size() <= 60
         && request.resource.data.get('incl', '') is string && request.resource.data.get('incl', '').size() <= 300
@@ -93,7 +136,6 @@ service cloud.firestore {
         && text(request.resource.data.area, 60)
         && text(request.resource.data.pay, 40)
         && request.resource.data.name == get(/databases/$(database)/documents/users/$(request.auth.uid)).data.name
-        && request.resource.data.phone == get(/databases/$(database)/documents/users/$(request.auth.uid)).data.phone
         && request.resource.data.createdAt == request.time;
       allow delete: if request.auth != null && resource.data.uid == request.auth.uid;
     }

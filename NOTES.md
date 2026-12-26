@@ -38,3 +38,6 @@ Next: Client section.
 
 Client section done: tap-to-fill post with photo, done button, contractor search/favourites/rating order, cost calculator, payment ledger.
 Next: request -> accept -> reveal phone number (all roles; needs schema and rules change).
+
+Contact rules (owner's decision): Client/Contractor may call Labour directly. Labour->anyone and Client<->Contractor need a request with one message;
+after accept, numbers are revealed and in-app chat opens. Jobs and shop profiles no longer store phone numbers.
