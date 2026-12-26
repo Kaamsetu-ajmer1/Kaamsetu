@@ -23,7 +23,13 @@
   .cat { text-align: left; background: #fff; border: 2px solid #CBD5E1; padding: 12px 16px; margin-bottom: 10px; color: #0F172A; min-height: 56px; }
   .cat b { display: block; }
   .cat[aria-pressed="true"] { border-color: #1E3A8A; background: #DBEAFE; }
-  [hidden] { display: none; }
+  select, textarea { font: inherit; width: 100%; border: 2px solid #CBD5E1; border-radius: 14px; padding: 12px; margin: 8px 0 14px; background: #fff; }
+  input { width: 100%; }
+  .job { background: #fff; border-radius: 14px; padding: 16px; margin-bottom: 12px; overflow-wrap: anywhere; }
+  .job h4 { margin: 0 0 4px; font-size: 20px; }
+  .job p { margin: 4px 0; }
+  .call { display: block; text-align: center; text-decoration: none; padding: 14px; border-radius: 14px; }
+  [hidden] { display: none !important; }
 </style>
 </head>
 <body>
@@ -32,120 +38,151 @@
   <p>Ajmer mein kaam aur kaarigar, ek jagah</p>
 </header>
 <main>
-  <section id="roles">
-    <h2>Aap kaun ho?</h2>
-    <button class="role" data-role="Client"><b>Client</b>Mujhe kaam karwana hai</button>
-    <button class="role" data-role="Contractor"><b>Contractor / Thekedaar</b>Mujhe project aur labour chahiye</button>
-    <button class="role" data-role="Labour"><b>Labour / Mistri</b>Mujhe rozgaar chahiye</button>
+  <p id="error" class="error" role="alert"></p>
+
+  <section id="start">
+    <button type="button" id="google" class="main-btn">Google se login karo</button>
   </section>
 
-  <form id="login" hidden novalidate>
-    <h2 id="loginTitle"></h2>
+  <form id="profile" hidden novalidate>
+    <h2>Apni jaankari bharo</h2>
+    <label for="role">Aap kaun ho?</label>
+    <select id="role">
+      <option value="Client">Client: kaam karwana hai</option>
+      <option value="Contractor">Contractor / Thekedaar</option>
+      <option value="Labour">Labour / Mistri</option>
+    </select>
     <label for="name">Aapka naam</label>
-    <input id="name" autocomplete="name">
+    <input id="name" autocomplete="name" maxlength="50">
     <label for="phone">Mobile number</label>
-    <input id="phone" type="tel" inputmode="numeric" maxlength="10" autocomplete="tel-national">
-    <p id="error" class="error" role="alert"></p>
-    <button class="main-btn">Aage badho</button>
-    <button type="button" class="link back">Wapas</button>
-    <p>Demo: abhi OTP nahi aata. Data sirf aapke phone mein rehta hai.</p>
+    <input id="phone" type="tel" inputmode="numeric" maxlength="10">
+    <button class="main-btn">Save karo</button>
   </form>
 
   <section id="home" hidden>
     <h2 id="hello"></h2>
     <p id="info"></p>
-    <h3 id="catTitle"></h3>
-    <div id="cats"></div>
-    <p>Agla step: kaam post karna aur kaam ki list.</p>
-    <button type="button" class="link back">Logout</button>
+
+    <form id="post" novalidate>
+      <h3>Naya kaam post karo</h3>
+      <label for="title">Kaam kya hai?</label>
+      <input id="title" maxlength="80">
+      <label for="cat">Kis tarah ka?</label>
+      <select id="cat">
+        <option>Building</option><option>Road</option><option>Civil</option>
+        <option>Finishing</option><option>Machine</option><option>Anya</option>
+      </select>
+      <label for="area">Ilaaka</label>
+      <input id="area" maxlength="60">
+      <label for="pay">Budget ya dihadi (jaise: 700 per din)</label>
+      <input id="pay" maxlength="40">
+      <p>Aapka naam aur mobile number login karne walon ko dikhega.</p>
+      <button class="main-btn" id="postBtn">Kaam post karo</button>
+    </form>
+
+    <h3 id="listTitle"></h3>
+    <div id="jobs"></div>
+    <button type="button" class="link" id="logout">Logout</button>
   </section>
 </main>
-<script>
+<script type="module">
+  import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
+  import { getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
+  import { getFirestore, doc, getDoc, setDoc, addDoc, deleteDoc, collection, query, where, orderBy, limit, onSnapshot, serverTimestamp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
+
+  const app = initializeApp({
+    apiKey: "AIzaSyBsl7rAbwoDEdRJ8_mJ362E-aZw7JRxoY4",
+    authDomain: "kaamsetu-d6fb9.firebaseapp.com",
+    projectId: "kaamsetu-d6fb9",
+    storageBucket: "kaamsetu-d6fb9.firebasestorage.app",
+    messagingSenderId: "318586739822",
+    appId: "1:318586739822:web:c91f1aee6495970ab35a7f"
+  });
+  const auth = getAuth(app);
+  const db = getFirestore(app);
   const $ = (id) => document.getElementById(id);
-  const KEY = 'kaamsetu-user';
-  let role = '';
-  const CATS = [
-    ['Building', 'Ghar, dukaan, renovation'],
-    ['Road', 'CC road, dambar, paver block, naali'],
-    ['Civil', 'Boundary wall, pul/culvert, tanki, sewer line'],
-    ['Finishing', 'Paint, tiles, POP, plumbing, bijli'],
-    ['Machine', 'JCB, tractor, roller, mixer kiraye pe'],
-    ['Anya', 'Koi aur construction kaam']
-  ];
-  const SKILLS = [
-    ['Mistri', 'Chinai, plaster'],
-    ['Shuttering mistri', 'Centering, shuttering'],
-    ['Helper', 'Building ka kaam'],
-    ['Road labour', 'Sadak aur naali'],
-    ['Operator', 'JCB, roller'],
-    ['Painter / Tiles / POP', 'Finishing'],
-    ['Plumber / Electrician', 'Paani aur bijli'],
-    ['Anya', 'Koi aur kaam']
-  ];
-  function save(user) {
-    try { localStorage.setItem(KEY, JSON.stringify(user)); } catch {}
-  }
-  function showCats(user) {
-    const labour = user.role === 'Labour';
-    $('catTitle').textContent = labour ? 'Aapka hunar chuno' : 'Kis tarah ka kaam?';
-    const picked = new Set(user.picked || []);
-    $('cats').replaceChildren(...(labour ? SKILLS : CATS).map(([name, info]) => {
-      const b = document.createElement('button');
+  let profile = null;
+  let stop = null;
+
+  const show = (id) => ['start', 'profile', 'home'].forEach((s) => { $(s).hidden = s !== id; });
+  const fail = (e) => { $('error').textContent = 'Dikkat: ' + (e.code || e.message) + '. Chrome mein kholo aur dobara try karo.'; };
+  const el = (tag, text) => { const n = document.createElement(tag); n.textContent = text; return n; };
+
+  function card(id, job) {
+    const d = el('div', '');
+    d.className = 'job';
+    d.append(el('h4', job.title), el('p', job.cat + ' · ' + job.area), el('p', job.pay), el('p', job.name));
+    if (job.uid === auth.currentUser.uid) {
+      const b = el('button', 'Ye post hatao');
       b.type = 'button';
-      b.className = 'cat';
-      const t = document.createElement('b');
-      t.textContent = name;
-      b.append(t, info);
-      b.setAttribute('aria-pressed', picked.has(name));
-      b.addEventListener('click', () => {
-        picked.has(name) ? picked.delete(name) : picked.add(name);
-        b.setAttribute('aria-pressed', picked.has(name));
-        user.picked = [...picked];
-        save(user);
-      });
-      return b;
-    }));
+      b.className = 'link';
+      b.onclick = () => { if (confirm('Post hatana hai?')) deleteDoc(doc(db, 'jobs', id)).catch(fail); };
+      d.append(b);
+    } else {
+      const a = el('a', 'Call karo');
+      a.className = 'call main-btn';
+      a.href = 'tel:+91' + job.phone;
+      d.append(a);
+    }
+    return d;
   }
 
-  function load() {
-    try { return JSON.parse(localStorage.getItem(KEY)); } catch { return null; }
-  }
-  function show(id) {
-    ['roles', 'login', 'home'].forEach((s) => { $(s).hidden = s !== id; });
-  }
-  function home(user) {
-    $('hello').textContent = 'Namaste, ' + user.name + '!';
-    $('info').textContent = user.role + ' · ' + user.phone;
-    showCats(user);
+  function home() {
+    const client = profile.role === 'Client';
+    $('hello').textContent = 'Namaste, ' + profile.name + '!';
+    $('info').textContent = profile.role + ' · ' + profile.phone;
+    $('post').hidden = profile.role === 'Labour';
+    $('listTitle').textContent = client ? 'Aapke post kiye kaam' : 'Naye kaam';
     show('home');
+    const jobs = collection(db, 'jobs');
+    const q = client
+      ? query(jobs, where('uid', '==', auth.currentUser.uid))
+      : query(jobs, orderBy('createdAt', 'desc'), limit(50));
+    stop?.();
+    stop = onSnapshot(q, (snap) => {
+      $('jobs').replaceChildren(...(snap.empty ? [el('p', 'Abhi koi kaam nahi hai.')] : snap.docs.map((x) => card(x.id, x.data()))));
+    }, fail);
   }
 
-  document.querySelectorAll('.role').forEach((b) => b.addEventListener('click', () => {
-    role = b.dataset.role;
-    $('loginTitle').textContent = role + ' login';
+  onAuthStateChanged(auth, async (user) => {
+    stop?.();
+    stop = null;
     $('error').textContent = '';
-    show('login');
-  }));
-
-  $('login').addEventListener('submit', (e) => {
-    e.preventDefault();
-    const name = $('name').value.trim();
-    const phone = $('phone').value.trim();
-    if (!name) { $('error').textContent = 'Naam likhiye'; return; }
-    if (!/^[6-9]\d{9}$/.test(phone)) { $('error').textContent = '10 ank ka sahi mobile number likhiye'; return; }
-    const user = { role, name, phone };
-    save(user);
-    home(user);
+    if (!user) return show('start');
+    try {
+      const snap = await getDoc(doc(db, 'users', user.uid));
+      if (snap.exists()) { profile = snap.data(); home(); }
+      else { $('name').value = user.displayName || ''; show('profile'); }
+    } catch (e) { fail(e); }
   });
 
-  document.querySelectorAll('.back').forEach((b) => b.addEventListener('click', () => {
-    try { localStorage.removeItem(KEY); } catch {}
-    $('login').reset();
-    show('roles');
-  }));
+  $('google').onclick = () => signInWithPopup(auth, new GoogleAuthProvider()).catch(fail);
+  $('logout').onclick = () => signOut(auth);
 
-  const saved = load();
-  if (saved) home(saved);
+  $('profile').onsubmit = async (e) => {
+    e.preventDefault();
+    const data = { role: $('role').value, name: $('name').value.trim(), phone: $('phone').value.trim() };
+    if (!data.name || !/^[6-9]\d{9}$/.test(data.phone)) { $('error').textContent = 'Naam aur 10 ank ka sahi number likhiye'; return; }
+    try {
+      await setDoc(doc(db, 'users', auth.currentUser.uid), data);
+      profile = data;
+      $('error').textContent = '';
+      home();
+    } catch (err) { fail(err); }
+  };
+
+  $('post').onsubmit = async (e) => {
+    e.preventDefault();
+    const job = { title: $('title').value.trim(), cat: $('cat').value, area: $('area').value.trim(), pay: $('pay').value.trim() };
+    if (!job.title || !job.area || !job.pay) { $('error').textContent = 'Kaam, ilaaka aur budget teeno bharo'; return; }
+    $('postBtn').disabled = true;
+    try {
+      await addDoc(collection(db, 'jobs'), { ...job, uid: auth.currentUser.uid, name: profile.name, phone: profile.phone, createdAt: serverTimestamp() });
+      $('post').reset();
+      $('error').textContent = '';
+    } catch (err) { fail(err); }
+    $('postBtn').disabled = false;
+  };
 </script>
 </body>
 </html>

@@ -1,0 +1,30 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function text(v, max) { return v is string && v.size() > 0 && v.size() <= max; }
+
+    match /users/{uid} {
+      allow read: if request.auth != null && request.auth.uid == uid;
+      allow create, update: if request.auth != null && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['role', 'name', 'phone'])
+        && request.resource.data.role in ['Client', 'Contractor', 'Labour']
+        && text(request.resource.data.name, 50)
+        && request.resource.data.phone.matches('[6-9][0-9]{9}');
+    }
+
+    match /jobs/{id} {
+      allow read: if request.auth != null;
+      allow create: if request.auth != null
+        && request.resource.data.keys().hasOnly(['title', 'cat', 'area', 'pay', 'uid', 'name', 'phone', 'createdAt'])
+        && request.resource.data.uid == request.auth.uid
+        && text(request.resource.data.title, 80)
+        && text(request.resource.data.cat, 20)
+        && text(request.resource.data.area, 60)
+        && text(request.resource.data.pay, 40)
+        && request.resource.data.name == get(/databases/$(database)/documents/users/$(request.auth.uid)).data.name
+        && request.resource.data.phone == get(/databases/$(database)/documents/users/$(request.auth.uid)).data.phone
+        && request.resource.data.createdAt == request.time;
+      allow delete: if request.auth != null && resource.data.uid == request.auth.uid;
+    }
+  }
+}
