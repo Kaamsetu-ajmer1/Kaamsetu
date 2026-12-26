@@ -46,3 +46,8 @@ Shared team: crews/{contractorUid}/members|days|money. Contractor = admin (invit
 Supervisor marks attendance/advance and sees all money. Workers see everyone's attendance, only their own money.
 
 Ads: local shop banners come from ads.json: [{"shop":"","offer":"","phone":"10 digits","until":"YYYY-MM-DD"}]. Add only real, agreed ads.
+
+## Social feed (26 Dec 2026)
+- 📸 header button: posts, likes, comments, follow, bio; collections social, posts. Videos skipped (free plan).
+- Chat stays request-based. Labour can never read another user phone.
+- Needs latest firestore.rules published.
