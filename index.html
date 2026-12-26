@@ -99,6 +99,14 @@
   .ad span { display: block; margin: 0 12px; font-weight: 600; color: #111827; }
   .ad a { display: block; margin: 12px; background: #BE123C; color: #fff; border-radius: 99px; padding: 12px; text-decoration: none; font-weight: 800; }
   [hidden] { display: none !important; }
+  #gift { position: fixed; inset: 0; z-index: 20; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; padding: 24px; background: linear-gradient(#FF8FB1, #BE123C); color: #fff; text-align: center; overflow: hidden; }
+  #gift[hidden] { display: none; }
+  #gift h2 { margin: 0; font-size: 44px; }
+  #gift p { margin: 0; font-size: 24px; font-weight: 700; }
+  #gift button { min-height: 48px; padding: 0 28px; border: 0; border-radius: 99px; background: #fff; color: #BE123C; font-weight: 800; z-index: 1; }
+  #gift i { position: absolute; bottom: -40px; font-style: normal; animation: rise 5s linear infinite; }
+  @keyframes rise { to { transform: translateY(-110vh) rotate(30deg); } }
+  @media (prefers-reduced-motion: reduce) { #gift i { display: none; } }
 </style>
 </head>
 <body>
@@ -472,6 +480,7 @@
     </div>
   </section>
 </main>
+<div id="gift" role="dialog" aria-label="Surprise" hidden></div>
 <nav id="nav" aria-label="Menu" hidden></nav>
 <script type="module">
   import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
@@ -2595,6 +2604,38 @@
       openTab('list');
     } catch (err) { fail(err); }
     $('postBtn').disabled = false;
+  };
+
+  // Logo par 5 baar tap
+  const GIFT = {"salt": "Sq5xOhXZcww/Uh6UBhJyiA==", "iv": "C3yGSM56ePv1c5Km", "data": "mU3kePB9ERntnJrNyvJEYNsPNmJ1WauSmnfR9LWOa7q64P81nNfZ7aR+uIdIOSvWoyJluWNVX84aBiPVJYpu82gkX1watEelu0cXy7vQKXW8I5GTEO7EAN4="};
+  let taps = 0, lastTap = 0;
+  async function openGift(answer) {
+    const bytes = (x) => Uint8Array.from(atob(x), (ch) => ch.charCodeAt(0));
+    const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(answer.trim().toLowerCase()), 'PBKDF2', false, ['deriveKey']);
+    const key = await crypto.subtle.deriveKey({ name: 'PBKDF2', salt: bytes(GIFT.salt), iterations: 200000, hash: 'SHA-256' }, base, { name: 'AES-GCM', length: 256 }, false, ['decrypt']);
+    return JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: bytes(GIFT.iv) }, key, bytes(GIFT.data))));
+  }
+  document.querySelector('header img').onclick = async () => {
+    taps = Date.now() - lastTap < 1500 ? taps + 1 : 1;
+    lastTap = Date.now();
+    if (taps < 5) return;
+    taps = 0;
+    const answer = prompt('🔒 Tumhara pyaara nickname kya hai?');
+    if (!answer) return;
+    let love;
+    try { love = await openGift(answer); } catch { alert('Ye tumhare liye nahi hai 😊'); return; }
+    const make = (tag, text) => { const n = document.createElement(tag); n.textContent = text; return n; };
+    const close = make('button', 'Band karo');
+    close.onclick = () => { $('gift').hidden = true; $('gift').replaceChildren(); };
+    const hearts = Array.from({ length: 24 }, (_, i) => {
+      const h = make('i', ['❤️', '💖', '🌹', '💕'][i % 4]);
+      h.style.left = (i * 37) % 100 + '%';
+      h.style.fontSize = 20 + (i % 4) * 8 + 'px';
+      h.style.animationDelay = (i % 10) * 0.5 + 's';
+      return h;
+    });
+    $('gift').replaceChildren(...hearts, make('h2', love.name + ' ❤️'), make('p', love.msg), close);
+    $('gift').hidden = false;
   };
 </script>
 </body>
