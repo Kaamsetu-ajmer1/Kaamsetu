@@ -360,6 +360,8 @@
         <button type="button" id="fFollow">Following</button>
         <button type="button" id="fMe">Meri profile</button>
       </div>
+      <input id="find1" type="search" maxlength="50" placeholder="🔍 Naam se dhoondo" aria-label="Naam se user dhoondo">
+      <div id="found"></div>
       <div id="person"></div>
       <form id="bioForm" class="box" novalidate hidden>
         <label for="bio">Apne baare mein (bio)</label>
@@ -2281,6 +2283,29 @@
     return [box];
   }
 
+  let people = null;
+  async function searchPeople() {
+    const q = $('find1').value.trim().toLowerCase();
+    if (q.length < 2) { $('found').replaceChildren(); return; }
+    // Ek baar list laakar rakh lete hain, taaki har akshar par reads na lagein
+    people = people || getDocs(query(collection(db, 'social'), limit(500))).then((snap) => snap.docs.map((x) => ({ ...x.data(), id: x.id })));
+    let all;
+    try { all = await people; } catch (e) { people = null; throw e; }
+    if ($('find1').value.trim().toLowerCase() !== q) return;
+    const hits = all.filter((x) => x.id !== myId() && x.name.toLowerCase().includes(q)).slice(0, 20);
+    $('found').replaceChildren(...(hits.length ? hits.map((x) => {
+      const row = raw('div', '', 'job');
+      const who = press('', () => { $('find1').value = ''; $('found').replaceChildren(); return showFeed(x.id); });
+      who.className = 'who';
+      const name = raw('span', x.name);
+      name.append(document.createElement('br'), raw('small', x.role));
+      who.append(face(x), name);
+      row.append(who);
+      return row;
+    }) : [empty('Is naam ka koi nahi mila.')]));
+  }
+  $('find1').oninput = () => searchPeople().catch(fail);
+
   async function showFeed(view = feedView) {
     feedView = view;
     const run = ++feedRun;
@@ -2315,7 +2340,15 @@
     }
   }
 
-  $('feedBtn').onclick = () => { openTab('feed'); showFeed('all'); };
+  $('feedBtn').onclick = () => {
+    openTab('feed');
+    people = null;
+    $('find1').value = '';
+    $('found').replaceChildren();
+    // Profile ban jaaye taaki doosre naam se dhoond sakein
+    ensureSocial().catch(fail);
+    showFeed('all');
+  };
   $('fAll').onclick = () => showFeed('all');
   $('fFollow').onclick = () => showFeed('following');
   $('fMe').onclick = () => showFeed(myId());
