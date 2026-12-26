@@ -183,6 +183,10 @@
     </div>
 
     <div id="team" hidden>
+      <div class="chips"><button type="button" id="vAtt" aria-pressed="true">Haazri</button><button type="button" id="vSite" aria-pressed="false">Site hisaab</button></div>
+      <div id="attView">
+      <label for="tsite">Is tareekh ko kis site pe?</label>
+      <select id="tsite"><option value="">Koi site nahi</option></select>
       <div class="month">
         <button type="button" id="tprev" aria-label="Pichla din">‹</button>
         <input id="tdate" type="date" aria-label="Tareekh" style="width:auto;margin:0">
@@ -200,6 +204,20 @@
         <input id="mwage" type="tel" inputmode="numeric" maxlength="5">
         <button class="main-btn">Jodo</button>
       </form>
+      </div>
+      <div id="siteView" hidden>
+        <div id="sites"></div>
+        <form id="siteForm" class="box" novalidate>
+          <h3>Nayi site jodo</h3>
+          <label for="siteName">Site ka naam</label>
+          <input id="siteName" maxlength="50">
+          <label for="siteClient">Client ka naam</label>
+          <input id="siteClient" maxlength="50">
+          <label for="siteDeal">Theka rakam (₹)</label>
+          <input id="siteDeal" type="tel" inputmode="numeric" maxlength="9">
+          <button class="main-btn">Site jodo</button>
+        </form>
+      </div>
     </div>
 
     <div id="shop" hidden>
@@ -655,6 +673,7 @@
   let stopTeam = null;
   let stopShops = null;
   let members = [];
+  let sites = [];
   let shopPhotos = [];
   let shopRates = [];
 
@@ -685,7 +704,7 @@
       b.onclick = () => {
         const m = members.find((x) => x.id === id);
         const date = $('tdate').value;
-        saveDay(id, date, { t: type, e: Math.round(m.wage * part), a: m.att[date]?.a || 0 });
+        saveDay(id, date, { t: type, e: Math.round(m.wage * part), a: m.att[date]?.a || 0, s: $('tsite').value });
       };
       row.append(b);
     });
@@ -700,7 +719,7 @@
       if (!Number.isInteger(a) || a < 0) { $('error').textContent = 'Advance mein sirf number likho'; scrollTo(0, 0); return; }
       const m = members.find((x) => x.id === id);
       const date = $('tdate').value;
-      saveDay(id, date, { t: m.att[date]?.t || '', e: m.att[date]?.e || 0, a });
+      saveDay(id, date, { t: m.att[date]?.t || '', e: m.att[date]?.e || 0, a, s: m.att[date]?.s ?? $('tsite').value });
     };
     row.append(adv);
     const send = el('button', 'Hisaab WhatsApp pe bhejo');
@@ -752,6 +771,98 @@
       if (adv !== document.activeElement || adv.dataset.date !== date) adv.value = m.att[date]?.a || '';
       adv.dataset.date = date;
     });
+  }
+
+  const KINDS = { mat: 'Material', mach: 'Machine kiraya', other: 'Aur kharcha', got: 'Client se mila' };
+
+  function siteCard(id) {
+    const d = el('div', '');
+    d.className = 'job site';
+    d.dataset.id = id;
+    d.append(el('h4', ''), el('p', ''), el('p', ''), el('p', ''), el('p', ''));
+    const form = el('form', '');
+    form.noValidate = true;
+    const kind = el('select', '');
+    kind.setAttribute('aria-label', 'Kya likhna hai');
+    kind.append(...Object.entries(KINDS).map(([v, label]) => new Option(label, v)));
+    const field = (hint, numeric) => {
+      const i = el('input', '');
+      i.placeholder = hint;
+      i.setAttribute('aria-label', hint);
+      i.maxLength = numeric ? 9 : 40;
+      if (numeric) { i.type = 'tel'; i.inputMode = 'numeric'; }
+      return i;
+    };
+    const note = field('Kya? (cement, JCB...)');
+    const qty = field('Kitna (bag, ghante)', true);
+    const rate = field('Rate (₹)', true);
+    const amt = field('Kul rakam (₹)', true);
+    qty.oninput = rate.oninput = () => { if (qty.value && rate.value) amt.value = Math.round(Number(qty.value) * Number(rate.value)) || ''; };
+    const add = el('button', 'Likh lo');
+    add.className = 'main-btn';
+    form.append(kind, note, qty, rate, amt, add);
+    form.onsubmit = async (e) => {
+      e.preventDefault();
+      const value = Number(amt.value);
+      if (!Number.isInteger(value) || value <= 0) { alert('Rakam sahi likho'); return; }
+      const site = sites.find((x) => x.id === id);
+      if (await saveSite(id, { ...site, items: [...site.items, { k: kind.value, note: note.value.trim(), qty: qty.value.trim(), rate: rate.value.trim(), amt: value, date: today() }] })) form.reset();
+    };
+    const items = el('div', '');
+    items.className = 'items';
+    const remove = el('button', 'Site hatao');
+    remove.type = 'button';
+    remove.className = 'link';
+    remove.onclick = () => { if (confirm('Is site ka poora hisaab mit jayega. Hatana hai?')) deleteDoc(teamRef(id)).catch(fail); };
+    d.append(form, items, remove);
+    return d;
+  }
+
+  async function saveSite(id, site) {
+    const { id: unused, ...data } = site;
+    try { await setDoc(teamRef(id), data); return true; } catch (e) { fail(e); return false; }
+  }
+
+  function showSites() {
+    const chosen = $('tsite').value;
+    $('tsite').replaceChildren(new Option('Koi site nahi', ''), ...sites.map((x) => new Option(x.name, x.id)));
+    $('tsite').value = sites.some((x) => x.id === chosen) ? chosen : '';
+    const box = $('sites');
+    box.querySelectorAll('.site').forEach((d) => { if (!sites.some((x) => x.id === d.dataset.id)) d.remove(); });
+    box.querySelector('.empty')?.remove();
+    if (!sites.length) box.append(empty('Abhi koi site nahi hai.'));
+    sites.forEach((site) => {
+      let d = [...box.querySelectorAll('.site')].find((x) => x.dataset.id === site.id);
+      if (!d) { d = siteCard(site.id); box.append(d); }
+      const total = (k) => site.items.filter((i) => i.k === k).reduce((n, i) => n + i.amt, 0);
+      const labour = members.reduce((n, m) => n + Object.values(m.att).filter((v) => v.s === site.id).reduce((a, v) => a + v.e, 0), 0);
+      const spent = labour + total('mat') + total('mach') + total('other');
+      const [title, l1, l2, l3, l4] = d.querySelectorAll(':scope > h4, :scope > p');
+      title.textContent = site.name + (site.client ? ' · ' + site.client : '');
+      l1.textContent = 'Theka ₹' + site.deal + ' · mila ₹' + total('got') + ' · client pe baaki ₹' + (site.deal - total('got'));
+      l2.textContent = 'Kharcha ₹' + spent + ' (majdoori ₹' + labour + ', material ₹' + total('mat') + ', machine ₹' + total('mach') + ', aur ₹' + total('other') + ')';
+      l3.textContent = 'Andaza munafa: ₹' + (site.deal - spent);
+      l3.className = 'price';
+      l4.textContent = 'Majdoori Haazri se apne aap judti hai.';
+      d.querySelector('.items').replaceChildren(...site.items.map((item, i) => {
+        const line = el('div', '');
+        line.className = 'att';
+        const x = el('button', '✕');
+        x.type = 'button';
+        x.setAttribute('aria-label', 'Entry hatao');
+        x.onclick = () => { if (confirm('Ye entry hatani hai?')) saveSite(site.id, { ...site, items: site.items.filter((_, j) => j !== i) }); };
+        const detail = item.qty && item.rate ? ' (' + item.qty + ' × ₹' + item.rate + ')' : '';
+        line.append(el('span', KINDS[item.k] + (item.note ? ': ' + item.note : '') + detail + ' · ₹' + item.amt + ' · ' + item.date.split('-').reverse().join('-')), x);
+        return line;
+      }).reverse());
+    });
+  }
+
+  function teamView(site) {
+    $('attView').hidden = site;
+    $('siteView').hidden = !site;
+    $('vAtt').setAttribute('aria-pressed', !site);
+    $('vSite').setAttribute('aria-pressed', site);
   }
 
   function rateTable(rates) {
@@ -818,6 +929,11 @@
     stopShops?.();
     stopTeam = stopShops = null;
     members = [];
+    sites = [];
+    $('sites').replaceChildren();
+    $('siteForm').reset();
+    $('tsite').replaceChildren(new Option('Koi site nahi', ''));
+    teamView(false);
     shopPhotos = [];
     shopRates = [];
     $('members').replaceChildren();
@@ -833,7 +949,10 @@
     if (profile.role === 'Contractor') {
       $('tdate').value = $('tdate').max = today();
       stopTeam = onSnapshot(collection(db, 'users', auth.currentUser.uid, 'team'), (snap) => {
-        members = snap.docs.map((x) => ({ att: {}, ...x.data(), id: x.id }));
+        const all = snap.docs.map((x) => ({ ...x.data(), id: x.id }));
+        members = all.filter((x) => x.type !== 'site').map((x) => ({ att: {}, ...x }));
+        sites = all.filter((x) => x.type === 'site').map((x) => ({ items: [], ...x }));
+        showSites();
         showTeam();
       }, fail);
       try {
@@ -1011,6 +1130,16 @@
     const wage = Number($('mwage').value);
     if (!name || !Number.isInteger(wage) || wage <= 0 || (phone && !/^[6-9]\d{9}$/.test(phone))) { $('error').textContent = 'Naam aur dihadi sahi bharo'; scrollTo(0, 0); return; }
     if (await addMember('m' + Date.now(), name, phone, wage)) $('member').reset();
+  };
+
+  $('vAtt').onclick = () => teamView(false);
+  $('vSite').onclick = () => teamView(true);
+  $('siteForm').onsubmit = async (e) => {
+    e.preventDefault();
+    const name = $('siteName').value.trim();
+    const deal = Number($('siteDeal').value || 0);
+    if (!name || !Number.isInteger(deal) || deal < 0) { $('error').textContent = 'Site ka naam aur rakam sahi bharo'; scrollTo(0, 0); return; }
+    if (await saveSite('s' + Date.now(), { type: 'site', name, client: $('siteClient').value.trim(), deal, items: [] })) $('siteForm').reset();
   };
 
   $('addRate').onclick = () => {

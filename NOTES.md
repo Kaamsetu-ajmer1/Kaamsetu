@@ -31,3 +31,6 @@ Moving to the Contractor section (saved team, team attendance and advances).
 ## Contractor section
 Done: rate list (work + material, units), work photos/profile, team attendance + advance, WhatsApp ledger.
 Later: site-wise ledger, material expenses, client payments, machine rent, daily duty message, estimate/bill, equipment tracking.
+
+Round 1 done: site ledger, material/machine expenses, client payments (sites stored in users/{uid}/team with type 'site').
+Round 2 pending: daily duty message, estimate/bill, equipment tracking, contractor rating.
