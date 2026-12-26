@@ -20,6 +20,9 @@
   .main-btn { height: 56px; border: 0; background: #C2410C; color: #fff; font-size: 20px; font-weight: 700; }
   .link { background: none; border: 0; color: #1E3A8A; min-height: 48px; text-decoration: underline; }
   .error { color: #B91C1C; font-weight: 600; }
+  .cat { text-align: left; background: #fff; border: 2px solid #CBD5E1; padding: 12px 16px; margin-bottom: 10px; color: #0F172A; min-height: 56px; }
+  .cat b { display: block; }
+  .cat[aria-pressed="true"] { border-color: #1E3A8A; background: #DBEAFE; }
   [hidden] { display: none; }
 </style>
 </head>
@@ -51,6 +54,8 @@
   <section id="home" hidden>
     <h2 id="hello"></h2>
     <p id="info"></p>
+    <h3 id="catTitle"></h3>
+    <div id="cats"></div>
     <p>Agla step: kaam post karna aur kaam ki list.</p>
     <button type="button" class="link back">Logout</button>
   </section>
@@ -59,6 +64,48 @@
   const $ = (id) => document.getElementById(id);
   const KEY = 'kaamsetu-user';
   let role = '';
+  const CATS = [
+    ['Building', 'Ghar, dukaan, renovation'],
+    ['Road', 'CC road, dambar, paver block, naali'],
+    ['Civil', 'Boundary wall, pul/culvert, tanki, sewer line'],
+    ['Finishing', 'Paint, tiles, POP, plumbing, bijli'],
+    ['Machine', 'JCB, tractor, roller, mixer kiraye pe'],
+    ['Anya', 'Koi aur construction kaam']
+  ];
+  const SKILLS = [
+    ['Mistri', 'Chinai, plaster'],
+    ['Shuttering mistri', 'Centering, shuttering'],
+    ['Helper', 'Building ka kaam'],
+    ['Road labour', 'Sadak aur naali'],
+    ['Operator', 'JCB, roller'],
+    ['Painter / Tiles / POP', 'Finishing'],
+    ['Plumber / Electrician', 'Paani aur bijli'],
+    ['Anya', 'Koi aur kaam']
+  ];
+  function save(user) {
+    try { localStorage.setItem(KEY, JSON.stringify(user)); } catch {}
+  }
+  function showCats(user) {
+    const labour = user.role === 'Labour';
+    $('catTitle').textContent = labour ? 'Aapka hunar chuno' : 'Kis tarah ka kaam?';
+    const picked = new Set(user.picked || []);
+    $('cats').replaceChildren(...(labour ? SKILLS : CATS).map(([name, info]) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'cat';
+      const t = document.createElement('b');
+      t.textContent = name;
+      b.append(t, info);
+      b.setAttribute('aria-pressed', picked.has(name));
+      b.addEventListener('click', () => {
+        picked.has(name) ? picked.delete(name) : picked.add(name);
+        b.setAttribute('aria-pressed', picked.has(name));
+        user.picked = [...picked];
+        save(user);
+      });
+      return b;
+    }));
+  }
 
   function load() {
     try { return JSON.parse(localStorage.getItem(KEY)); } catch { return null; }
@@ -69,6 +116,7 @@
   function home(user) {
     $('hello').textContent = 'Namaste, ' + user.name + '!';
     $('info').textContent = user.role + ' · ' + user.phone;
+    showCats(user);
     show('home');
   }
 
@@ -86,7 +134,7 @@
     if (!name) { $('error').textContent = 'Naam likhiye'; return; }
     if (!/^[6-9]\d{9}$/.test(phone)) { $('error').textContent = '10 ank ka sahi mobile number likhiye'; return; }
     const user = { role, name, phone };
-    try { localStorage.setItem(KEY, JSON.stringify(user)); } catch {}
+    save(user);
     home(user);
   });
 
