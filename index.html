@@ -494,7 +494,8 @@
   let adTurn = 0;
   let currentTab = '';
   function showAd(tab) {
-    const live = ads.filter((a) => a && a.shop && a.offer && /^[6-9]\d{9}$/.test(a.phone) && a.until >= today());
+    const isInsta = (x) => /^[A-Za-z0-9._]{1,30}$/.test(x || '');
+    const live = ads.filter((a) => a && a.shop && a.offer && (isInsta(a.insta) || /^[6-9]\d{9}$/.test(a.phone)) && a.until >= today());
     const quiet = ['chat', 'account', 'post', 'team', 'book'].includes(tab);
     $('ad').hidden = quiet || !live.length;
     if ($('ad').hidden) return;
@@ -508,8 +509,12 @@
     offer.textContent = a.offer;
     top.append(el('small', 'Ad'), name);
     info.append(top, offer);
-    const call = el('a', 'Call');
-    call.href = 'tel:+91' + a.phone;
+    const call = el('a', isInsta(a.insta) ? 'Instagram' : 'Call');
+    if (isInsta(a.insta)) {
+      call.href = 'https://www.instagram.com/' + a.insta + '/';
+      call.target = '_blank';
+      call.rel = 'noopener';
+    } else call.href = 'tel:+91' + a.phone;
     $('ad').replaceChildren(info, call);
   }
   fetch('ads.json', { cache: 'no-store' }).then((r) => r.json()).then((list) => { if (Array.isArray(list)) ads = list; showAd(currentTab); }).catch(() => {});
