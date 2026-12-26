@@ -25,7 +25,8 @@ service cloud.firestore {
       allow get: if request.auth != null && (request.auth.uid == uid || resource.data.free == true);
       allow list: if request.auth != null && resource.data.free == true;
       allow create, update: if request.auth != null && request.auth.uid == uid
-        && request.resource.data.keys().hasOnly(['skills', 'area', 'rate', 'free', 'exp', 'team', 'photo', 'name', 'phone'])
+        && request.resource.data.keys().hasOnly(['skills', 'area', 'rate', 'free', 'freeDate', 'exp', 'team', 'photo', 'name', 'phone'])
+        && request.resource.data.freeDate is string && request.resource.data.freeDate.size() == 10
         && request.resource.data.skills is list
         && request.resource.data.skills.size() > 0 && request.resource.data.skills.size() <= 8
         && text(request.resource.data.area, 60)
