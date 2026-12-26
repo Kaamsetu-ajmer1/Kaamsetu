@@ -79,6 +79,7 @@
   .member .att input { flex: 1; width: auto; }
   .xs { border: 0; background: none; color: #B91C1C; min-height: 44px; }
   #shopList { display: flex; flex-direction: column; }
+  textarea { width: 100%; font: inherit; margin: 6px 0 14px; padding: 12px; border: 1px solid #CBD5E1; border-radius: 12px; }
   [hidden] { display: none !important; }
 </style>
 </head>
@@ -129,8 +130,28 @@
       <div id="qarea" class="chips" aria-label="Ilaaka chuno"></div>
       <label for="area">Ilaaka</label>
       <input id="area" maxlength="60">
+      <label for="jdetails">Poora kaam samjhao</label>
+      <textarea id="jdetails" maxlength="500" placeholder="Jaise: 2 kamre ka plaster aur putai"></textarea>
+      <label for="jmat">Material kaun dega?</label>
+      <select id="jmat"><option value="">Baat karke tay karenge</option><option value="Material ke saath (thekedaar layega)">Material ke saath (thekedaar layega)</option><option value="Sirf majdoori (material main dunga)">Sirf majdoori (material main dunga)</option></select>
+      <label for="jincl">Kya-kya karna hai (shamil)</label>
+      <textarea id="jincl" maxlength="300"></textarea>
+      <label for="jexcl">Kya nahi karna (shamil nahi)</label>
+      <textarea id="jexcl" maxlength="300"></textarea>
+      <h3>Naap aur rate</h3>
+      <label for="jitem">Kaam (jaise: Plaster)</label>
+      <input id="jitem" maxlength="40">
+      <label for="jqty">Kitna hai</label>
+      <input id="jqty" inputmode="decimal" maxlength="8">
+      <label for="junit">Unit</label>
+      <select id="junit"><option>sqft</option><option>sqm</option><option>running ft</option><option>cft</option><option>nag</option><option>bag</option><option>ton</option><option>din</option><option>poora kaam</option></select>
+      <label for="jrate">Rate (₹, pata ho to)</label>
+      <input id="jrate" inputmode="decimal" maxlength="8">
+      <button type="button" class="second" id="jadd">Line jodo</button>
+      <div id="jlines"></div>
+      <p class="price" id="jtotal"></p>
       <div id="qpay" class="chips" aria-label="Budget chuno"></div>
-      <label for="pay">Budget ya dihadi (jaise: 700 per din)</label>
+      <label for="pay">Budget ya dihadi (zaroori nahi)</label>
       <input id="pay" maxlength="40">
       <label for="jphoto">Kaam ki photo (zaroori nahi)</label>
       <input id="jphoto" type="file" accept="image/*">
@@ -446,7 +467,7 @@
 
   async function repost(id, job) {
     try {
-      await addDoc(collection(db, 'jobs'), { ...(job.photo ? { photo: job.photo } : {}), title: job.title, cat: job.cat, area: job.area, pay: job.pay, uid: auth.currentUser.uid, name: profile.name, phone: profile.phone, createdAt: serverTimestamp() });
+      await addDoc(collection(db, 'jobs'), { ...Object.fromEntries(EXTRA.filter((k) => job[k]).map((k) => [k, job[k]])), title: job.title, cat: job.cat, area: job.area, pay: job.pay, uid: auth.currentUser.uid, name: profile.name, phone: profile.phone, createdAt: serverTimestamp() });
       await deleteDoc(doc(db, 'jobs', id));
     } catch (e) { fail(e); }
   }
@@ -459,6 +480,15 @@
     const price = el('p', /^\d+$/.test(job.pay) ? '₹' + job.pay : job.pay);
     price.className = 'price';
     d.append(tag, el('h4', job.title), el('p', t(job.area) + ', Ajmer'), price, el('p', 'Post kiya: ' + job.name + ' · ' + nice(job.createdAt?.toDate?.() || new Date())));
+    if (job.mat) d.append(el('p', job.mat));
+    [['details', 'Kaam'], ['incl', 'Shamil'], ['excl', 'Shamil nahi']].forEach(([k, label]) => {
+      if (job[k]) d.append(el('p', label + ': ' + job[k]));
+    });
+    if (job.items?.length) {
+      d.append(el('h4', 'Naap aur rate'), ...job.items.map((x) => el('p', itemText(x))));
+      const total = itemsTotal(job.items);
+      if (total) d.append(el('p', 'Andaza kul: ₹' + total));
+    }
     if (safePhoto(job.photo)) {
       const img = el('img', '');
       img.src = job.photo;
@@ -1137,6 +1167,36 @@
   let deals = [];
   let shopRateList = [];
   let jobPhoto = '';
+  let jobItems = [];
+  const EXTRA = ['details', 'mat', 'incl', 'excl', 'items', 'photo'];
+  const itemText = (x) => x.item + ': ' + x.qty + ' ' + x.unit + (x.rate ? ' × ₹' + x.rate + ' = ₹' + Math.round(x.qty * x.rate) : ' (rate batao)');
+  const itemsTotal = (items) => Math.round(items.reduce((n, x) => n + x.qty * x.rate, 0));
+
+  function showJobItems() {
+    $('jlines').replaceChildren(...jobItems.map((x, i) => {
+      const row = el('div', '');
+      row.className = 'att';
+      const del = el('button', '✕');
+      del.type = 'button';
+      del.setAttribute('aria-label', 'Line hatao');
+      del.onclick = () => { jobItems.splice(i, 1); showJobItems(); };
+      row.append(el('span', itemText(x)), del);
+      return row;
+    }));
+    const total = itemsTotal(jobItems);
+    $('jtotal').textContent = total ? 'Andaza kul: ₹' + total : '';
+  }
+
+  function addJobItem() {
+    const item = $('jitem').value.trim();
+    const qty = Number($('jqty').value);
+    const rate = Number($('jrate').value || 0);
+    if (!item || !(qty > 0) || !(rate >= 0) || jobItems.length >= 20) { alert('Kaam aur kitna hai, sahi bharo'); return false; }
+    jobItems.push({ item, qty, unit: $('junit').value, rate });
+    $('jitem').value = $('jqty').value = $('jrate').value = '';
+    showJobItems();
+    return true;
+  }
 
   function filterShops() {
     const want = $('shopArea').value.trim().toLowerCase();
@@ -1163,6 +1223,8 @@
 
   function clearJobForm() {
     jobPhoto = '';
+    jobItems = [];
+    showJobItems();
     $('jpreview').hidden = true;
     quickChips();
   }
@@ -1504,6 +1566,7 @@
       $('jpreview').hidden = false;
     } catch { alert('Ye photo nahi judi, dusri chuno.'); }
   };
+  $('jadd').onclick = addJobItem;
   $('dealForm').onsubmit = async (e) => {
     e.preventDefault();
     const name = $('dname').value.trim();
@@ -1596,10 +1659,14 @@
   $('post').onsubmit = async (e) => {
     e.preventDefault();
     const job = { title: $('title').value.trim(), cat: $('cat').value, area: $('area').value.trim(), pay: $('pay').value.trim() };
-    if (!job.title || !job.area || !job.pay) { $('error').textContent = 'Kaam, ilaaka aur budget teeno bharo'; return; }
+    if (!job.title || !job.area) { $('error').textContent = 'Kaam aur ilaaka bharo'; scrollTo(0, 0); return; }
+    if ($('jitem').value.trim() && !addJobItem()) return;
+    const extra = { details: $('jdetails').value.trim(), mat: $('jmat').value, incl: $('jincl').value.trim(), excl: $('jexcl').value.trim(), items: jobItems.length ? jobItems : '', photo: jobPhoto };
+    Object.keys(extra).forEach((k) => { if (extra[k]) job[k] = extra[k]; });
+    job.pay = job.pay || (itemsTotal(jobItems) ? String(itemsTotal(jobItems)) : 'Rate batao');
     $('postBtn').disabled = true;
     try {
-      await addDoc(collection(db, 'jobs'), { ...job, ...(jobPhoto ? { photo: jobPhoto } : {}), uid: auth.currentUser.uid, name: profile.name, phone: profile.phone, createdAt: serverTimestamp() });
+      await addDoc(collection(db, 'jobs'), { ...job, uid: auth.currentUser.uid, name: profile.name, phone: profile.phone, createdAt: serverTimestamp() });
       $('post').reset();
       clearJobForm();
       openTab('list');
