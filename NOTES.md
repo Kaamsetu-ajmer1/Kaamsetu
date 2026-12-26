@@ -33,4 +33,5 @@ Done: rate list (work + material, units), work photos/profile, team attendance +
 Later: site-wise ledger, material expenses, client payments, machine rent, daily duty message, estimate/bill, equipment tracking.
 
 Round 1 done: site ledger, material/machine expenses, client payments (sites stored in users/{uid}/team with type 'site').
-Round 2 pending: daily duty message, estimate/bill, equipment tracking, contractor rating.
+Round 2 done: duty message, estimate/bill, equipment list, contractor rating (stored under workers/{uid}/ratings).
+Next: Client section.

@@ -183,7 +183,7 @@
     </div>
 
     <div id="team" hidden>
-      <div class="chips"><button type="button" id="vAtt" aria-pressed="true">Haazri</button><button type="button" id="vSite" aria-pressed="false">Site hisaab</button></div>
+      <div class="chips"><button type="button" id="vAtt" aria-pressed="true">Haazri</button><button type="button" id="vSite" aria-pressed="false">Site hisaab</button><button type="button" id="vTools" aria-pressed="false">Duty, Bill, Saamaan</button></div>
       <div id="attView">
       <label for="tsite">Is tareekh ko kis site pe?</label>
       <select id="tsite"><option value="">Koi site nahi</option></select>
@@ -216,6 +216,50 @@
           <label for="siteDeal">Theka rakam (₹)</label>
           <input id="siteDeal" type="tel" inputmode="numeric" maxlength="9">
           <button class="main-btn">Site jodo</button>
+        </form>
+      </div>
+      <div id="toolView" hidden>
+        <div class="box">
+          <h3>Duty bhejo</h3>
+          <label for="ddate">Tareekh</label>
+          <input id="ddate" type="date">
+          <label for="dplace">Site / jagah</label>
+          <input id="dplace" maxlength="60">
+          <label for="dtime">Aane ka time</label>
+          <input id="dtime" maxlength="20" placeholder="Subah 8 baje">
+          <p class="note">Kaun-kaun aayega, chuno:</p>
+          <div id="dpeople" class="chips"></div>
+          <button type="button" class="main-btn wa" id="dsend">WhatsApp pe bhejo</button>
+        </div>
+        <div class="box">
+          <h3>Estimate / Bill</h3>
+          <label for="bkind">Kya banana hai?</label>
+          <select id="bkind"><option>Estimate</option><option>Bill</option></select>
+          <label for="bclient">Client ka naam</label>
+          <input id="bclient" maxlength="50">
+          <label for="bitem">Kaam / saamaan</label>
+          <input id="bitem" maxlength="50">
+          <label for="bqty">Kitna</label>
+          <input id="bqty" inputmode="decimal" maxlength="8">
+          <label for="bunit">Unit</label>
+          <input id="bunit" maxlength="15" placeholder="sqft, bag, din">
+          <label for="brate">Rate (₹)</label>
+          <input id="brate" inputmode="decimal" maxlength="8">
+          <button type="button" class="second" id="badd">Line jodo</button>
+          <div id="blines"></div>
+          <p class="price" id="btotal"></p>
+          <button type="button" class="main-btn wa" id="bsend">WhatsApp pe bhejo</button>
+        </div>
+        <form id="toolForm" class="box" novalidate>
+          <h3>Saamaan aur aujaar</h3>
+          <label for="tname">Saamaan (jaise: shuttering plate)</label>
+          <input id="tname" maxlength="50">
+          <label for="tqty">Kitne</label>
+          <input id="tqty" type="tel" inputmode="numeric" maxlength="6">
+          <label for="tholder">Kiske paas / kis site pe</label>
+          <input id="tholder" maxlength="50">
+          <button class="main-btn">Likh lo</button>
+          <div id="toolList"></div>
         </form>
       </div>
     </div>
@@ -674,6 +718,9 @@
   let stopShops = null;
   let members = [];
   let sites = [];
+  let tools = [];
+  let going = [];
+  let lines = [];
   let shopPhotos = [];
   let shopRates = [];
 
@@ -858,11 +905,62 @@
     });
   }
 
-  function teamView(site) {
-    $('attView').hidden = site;
-    $('siteView').hidden = !site;
-    $('vAtt').setAttribute('aria-pressed', !site);
-    $('vSite').setAttribute('aria-pressed', site);
+  function teamView(view) {
+    [['att', 'vAtt'], ['site', 'vSite'], ['tool', 'vTools']].forEach(([name, chip]) => {
+      $(name + 'View').hidden = name !== view;
+      $(chip).setAttribute('aria-pressed', name === view);
+    });
+  }
+
+  const share = (text) => window.open('https://wa.me/?text=' + encodeURIComponent(text), '_blank', 'noopener');
+
+  function showPeople() {
+    going = going.filter((id) => members.some((m) => m.id === id));
+    $('dpeople').replaceChildren(...(members.length ? members.map((m) => {
+      const b = el('button', m.name);
+      b.type = 'button';
+      b.setAttribute('aria-pressed', going.includes(m.id));
+      b.onclick = () => { going = going.includes(m.id) ? going.filter((x) => x !== m.id) : [...going, m.id]; showPeople(); };
+      return b;
+    }) : [el('p', 'Pehle Haazri mein team jodo.')]));
+  }
+
+  const lineText = (l) => l.item + ': ' + l.qty + ' ' + l.unit + ' × ₹' + l.rate + ' = ₹' + l.amt;
+  const billTotal = () => lines.reduce((n, l) => n + l.amt, 0);
+
+  function showBill() {
+    $('blines').replaceChildren(...lines.map((l, i) => {
+      const row = el('div', '');
+      row.className = 'att';
+      const x = el('button', '✕');
+      x.type = 'button';
+      x.setAttribute('aria-label', 'Line hatao');
+      x.onclick = () => { lines.splice(i, 1); showBill(); };
+      row.append(el('span', lineText(l)), x);
+      return row;
+    }));
+    $('btotal').textContent = lines.length ? 'Kul: ₹' + billTotal() : '';
+  }
+
+  function showTools() {
+    $('toolList').replaceChildren(...tools.map((tool) => {
+      const row = el('div', '');
+      row.className = 'att';
+      const move = el('button', '✎');
+      move.type = 'button';
+      move.setAttribute('aria-label', 'Jagah badlo');
+      move.onclick = async () => {
+        const holder = prompt(tool.name + ' ab kiske paas hai?', tool.holder);
+        if (holder === null) return;
+        try { await setDoc(teamRef(tool.id), { holder: holder.trim().slice(0, 50) }, { merge: true }); } catch (e) { fail(e); }
+      };
+      const x = el('button', '✕');
+      x.type = 'button';
+      x.setAttribute('aria-label', 'Saamaan hatao');
+      x.onclick = () => { if (confirm('Hatana hai?')) deleteDoc(teamRef(tool.id)).catch(fail); };
+      row.append(el('span', tool.name + ' (' + tool.qty + ') · ' + (tool.holder || 'pata nahi')), move, x);
+      return row;
+    }));
   }
 
   function rateTable(rates) {
@@ -920,7 +1018,9 @@
       photos.append(img);
     });
     d.append(photos, rateTable(x.rates || []));
-    if (id !== auth.currentUser.uid) d.append(contact(x.phone), reportButton(id));
+    const stars = el('div', '');
+    d.append(stars);
+    if (id !== auth.currentUser.uid) { d.append(contact(x.phone), reportButton(id)); ratingBox(id, stars); }
     return d;
   }
 
@@ -933,7 +1033,15 @@
     $('sites').replaceChildren();
     $('siteForm').reset();
     $('tsite').replaceChildren(new Option('Koi site nahi', ''));
-    teamView(false);
+    teamView('att');
+    tools = [];
+    going = [];
+    lines = [];
+    showBill();
+    showTools();
+    $('toolForm').reset();
+    ['dplace', 'dtime', 'bclient', 'bitem', 'bqty', 'bunit', 'brate'].forEach((id) => { $(id).value = ''; });
+    showPeople();
     shopPhotos = [];
     shopRates = [];
     $('members').replaceChildren();
@@ -948,12 +1056,18 @@
     stopExtra();
     if (profile.role === 'Contractor') {
       $('tdate').value = $('tdate').max = today();
+      const next = new Date(today() + 'T12:00:00');
+      next.setDate(next.getDate() + 1);
+      $('ddate').value = next.toISOString().slice(0, 10);
       stopTeam = onSnapshot(collection(db, 'users', auth.currentUser.uid, 'team'), (snap) => {
         const all = snap.docs.map((x) => ({ ...x.data(), id: x.id }));
-        members = all.filter((x) => x.type !== 'site').map((x) => ({ att: {}, ...x }));
+        members = all.filter((x) => !x.type).map((x) => ({ att: {}, ...x }));
         sites = all.filter((x) => x.type === 'site').map((x) => ({ items: [], ...x }));
+        tools = all.filter((x) => x.type === 'tool');
         showSites();
         showTeam();
+        showPeople();
+        showTools();
       }, fail);
       try {
         const snap = await getDoc(doc(db, 'shops', auth.currentUser.uid));
@@ -1132,8 +1246,38 @@
     if (await addMember('m' + Date.now(), name, phone, wage)) $('member').reset();
   };
 
-  $('vAtt').onclick = () => teamView(false);
-  $('vSite').onclick = () => teamView(true);
+  $('vAtt').onclick = () => teamView('att');
+  $('vSite').onclick = () => teamView('site');
+  $('vTools').onclick = () => teamView('tool');
+  $('dsend').onclick = () => {
+    const names = members.filter((m) => going.includes(m.id)).map((m) => m.name);
+    const place = $('dplace').value.trim();
+    if (!names.length || !place) { alert('Jagah likho aur log chuno'); return; }
+    share('KaamSetu duty\nTareekh: ' + $('ddate').value.split('-').reverse().join('-') + '\nJagah: ' + place + '\nTime: ' + ($('dtime').value.trim() || '-') + '\n' + names.map((n, i) => (i + 1) + '. ' + n).join('\n'));
+  };
+  $('badd').onclick = () => {
+    const item = $('bitem').value.trim();
+    const qty = Number($('bqty').value);
+    const rate = Number($('brate').value);
+    if (!item || !(qty > 0) || !(rate > 0)) { alert('Kaam, kitna aur rate sahi bharo'); return; }
+    lines.push({ item, qty, unit: $('bunit').value.trim(), rate, amt: Math.round(qty * rate) });
+    $('bitem').value = $('bqty').value = $('brate').value = '';
+    showBill();
+  };
+  $('bsend').onclick = () => {
+    if (!lines.length) { alert('Pehle line jodo'); return; }
+    share($('bkind').value + ' - ' + profile.name + ' (' + profile.phone + ')\nClient: ' + ($('bclient').value.trim() || '-') + '\nTareekh: ' + today().split('-').reverse().join('-') + '\n\n' + lines.map(lineText).join('\n') + '\n\nKul: ₹' + billTotal());
+  };
+  $('toolForm').onsubmit = async (e) => {
+    e.preventDefault();
+    const name = $('tname').value.trim();
+    const qty = Number($('tqty').value);
+    if (!name || !Number.isInteger(qty) || qty <= 0) { alert('Saamaan aur ginti sahi bharo'); return; }
+    try {
+      await setDoc(teamRef('t' + Date.now()), { type: 'tool', name, qty, holder: $('tholder').value.trim() });
+      $('toolForm').reset();
+    } catch (err) { fail(err); }
+  };
   $('siteForm').onsubmit = async (e) => {
     e.preventDefault();
     const name = $('siteName').value.trim();
