@@ -861,8 +861,47 @@
     remove.type = 'button';
     remove.className = 'link';
     remove.onclick = () => { if (confirm('Is site ka poora hisaab mit jayega. Hatana hai?')) deleteDoc(teamRef(id)).catch(fail); };
-    d.append(form, items, remove);
+    const label = el('label', 'Aaj ki progress photo jodo');
+    const file = el('input', '');
+    file.type = 'file';
+    file.accept = 'image/*';
+    file.setAttribute('aria-label', 'Progress photo');
+    file.onchange = async () => {
+      const chosen = file.files[0];
+      file.value = '';
+      const site = sites.find((x) => x.id === id);
+      if (!chosen) return;
+      if ((site.shots || []).length >= 12) { alert('Ek site pe 12 photo tak. Pehle purani hatao.'); return; }
+      try {
+        const data = await smallPhoto(chosen);
+        await saveSite(id, { ...site, shots: [...(site.shots || []), { date: today(), img: data }] });
+      } catch { alert('Ye photo nahi judi, dusri chuno.'); }
+    };
+    label.append(file);
+    const shots = el('div', '');
+    shots.className = 'photos';
+    d.append(label, shots, form, items, remove);
     return d;
+  }
+
+  async function smallPhoto(file) {
+    const img = await createImageBitmap(file);
+    const scale = Math.min(1, 480 / Math.max(img.width, img.height));
+    const c = document.createElement('canvas');
+    c.width = Math.round(img.width * scale);
+    c.height = Math.round(img.height * scale);
+    c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+    let data = c.toDataURL('image/jpeg', 0.7);
+    if (data.length > 60000) data = c.toDataURL('image/jpeg', 0.4);
+    if (data.length > 60000) throw new Error('big');
+    return data;
+  }
+
+  async function sendPhoto(site, shot) {
+    const blob = await (await fetch(shot.img)).blob();
+    const file = new File([blob], 'progress-' + shot.date + '.jpg', { type: 'image/jpeg' });
+    if (!navigator.canShare?.({ files: [file] })) { alert('Is browser se photo nahi bhej sakte. Chrome mein kholo ya screenshot bhejo.'); return; }
+    try { await navigator.share({ files: [file], text: site.name + ' · ' + shot.date.split('-').reverse().join('-') }); } catch {}
   }
 
   async function saveSite(id, site) {
@@ -891,6 +930,23 @@
       l3.textContent = 'Andaza munafa: ₹' + (site.deal - spent);
       l3.className = 'price';
       l4.textContent = 'Majdoori Haazri se apne aap judti hai.';
+      d.querySelector('.photos').replaceChildren(...(site.shots || []).map((shot, i) => {
+        const wrap = el('div', '');
+        const img = el('img', '');
+        if (safePhoto(shot.img)) img.src = shot.img;
+        img.alt = site.name + ' ' + shot.date;
+        const send = el('button', 'Bhejo');
+        send.type = 'button';
+        send.className = 'xs';
+        send.style.color = '#166534';
+        send.onclick = () => sendPhoto(site, shot);
+        const x = el('button', 'Hatao');
+        x.type = 'button';
+        x.className = 'xs';
+        x.onclick = () => { if (confirm('Photo hatani hai?')) saveSite(site.id, { ...site, shots: site.shots.filter((_, j) => j !== i) }); };
+        wrap.append(img, el('p', shot.date.split('-').reverse().join('-')), send, x);
+        return wrap;
+      }).reverse());
       d.querySelector('.items').replaceChildren(...site.items.map((item, i) => {
         const line = el('div', '');
         line.className = 'att';
