@@ -80,7 +80,8 @@ service cloud.firestore {
     match /jobs/{id} {
       allow read: if request.auth != null;
       allow create: if request.auth != null
-        && request.resource.data.keys().hasOnly(['title', 'cat', 'area', 'pay', 'uid', 'name', 'phone', 'createdAt'])
+        && request.resource.data.keys().hasOnly(['title', 'cat', 'area', 'pay', 'uid', 'name', 'phone', 'createdAt', 'photo'])
+        && (!('photo' in request.resource.data) || (request.resource.data.photo is string && request.resource.data.photo.size() <= 60000))
         && request.resource.data.uid == request.auth.uid
         && text(request.resource.data.title, 80)
         && text(request.resource.data.cat, 20)

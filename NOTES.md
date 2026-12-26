@@ -35,3 +35,6 @@ Later: site-wise ledger, material expenses, client payments, machine rent, daily
 Round 1 done: site ledger, material/machine expenses, client payments (sites stored in users/{uid}/team with type 'site').
 Round 2 done: duty message, estimate/bill, equipment list, contractor rating (stored under workers/{uid}/ratings).
 Next: Client section.
+
+Client section done: tap-to-fill post with photo, done button, contractor search/favourites/rating order, cost calculator, payment ledger.
+Next: request -> accept -> reveal phone number (all roles; needs schema and rules change).

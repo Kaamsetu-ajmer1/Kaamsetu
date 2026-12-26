@@ -78,6 +78,7 @@
   .member .att { padding: 8px 0 0; }
   .member .att input { flex: 1; width: auto; }
   .xs { border: 0; background: none; color: #B91C1C; min-height: 44px; }
+  #shopList { display: flex; flex-direction: column; }
   [hidden] { display: none !important; }
 </style>
 </head>
@@ -119,15 +120,21 @@
       <h3>Naya kaam post karo</h3>
       <label for="title">Kaam kya hai?</label>
       <input id="title" maxlength="80">
+      <div id="qcat" class="chips" aria-label="Kaam ka type"></div>
       <label for="cat">Kis tarah ka?</label>
       <select id="cat">
         <option>Building</option><option>Road</option><option>Civil</option>
         <option>Finishing</option><option>Machine</option><option>Anya</option>
       </select>
+      <div id="qarea" class="chips" aria-label="Ilaaka chuno"></div>
       <label for="area">Ilaaka</label>
       <input id="area" maxlength="60">
+      <div id="qpay" class="chips" aria-label="Budget chuno"></div>
       <label for="pay">Budget ya dihadi (jaise: 700 per din)</label>
       <input id="pay" maxlength="40">
+      <label for="jphoto">Kaam ki photo (zaroori nahi)</label>
+      <input id="jphoto" type="file" accept="image/*">
+      <img id="jpreview" alt="Kaam ki photo" style="max-width:100%;border-radius:10px" hidden>
       <p>Aapka naam aur mobile number login karne walon ko dikhega. Post sirf aaj ke din dikhega.</p>
       <button class="main-btn" id="postBtn">Kaam post karo</button>
     </form>
@@ -297,7 +304,32 @@
 
     <div id="shops" hidden>
       <h3>Thekedaar aur unke rate</h3>
+      <input id="shopArea" aria-label="Ilaaka se dhoondo" placeholder="Ilaaka se dhoondo">
+      <label><input id="onlyFav" type="checkbox" style="width:24px;height:24px;vertical-align:middle;margin:0 8px 0 0">Sirf pasand wale</label>
       <div id="shopList"></div>
+    </div>
+
+    <div id="money" hidden>
+      <div class="box">
+        <h3>Kharcha calculator</h3>
+        <label for="crate">Thekedaar ka rate chuno</label>
+        <select id="crate"><option value="">Khud rate likhunga</option></select>
+        <label for="cqty">Kitna kaam (sqft, running ft...)</label>
+        <input id="cqty" inputmode="decimal" maxlength="8">
+        <label for="cprice">Rate (₹)</label>
+        <input id="cprice" inputmode="decimal" maxlength="8">
+        <p class="price" id="ctotal" role="status"></p>
+        <p class="note">Ye sirf andaza hai. Pakka rate thekedaar site dekh ke batayega.</p>
+      </div>
+      <div id="deals"></div>
+      <form id="dealForm" class="box" novalidate>
+        <h3>Naya hisaab jodo</h3>
+        <label for="dname">Thekedaar / kaam ka naam</label>
+        <input id="dname" maxlength="50">
+        <label for="dtotal">Tay rakam (₹)</label>
+        <input id="dtotal" type="tel" inputmode="numeric" maxlength="9">
+        <button class="main-btn">Jodo</button>
+      </form>
     </div>
 
     <div id="find" hidden>
@@ -390,12 +422,12 @@
     $('nav').hidden = id !== 'home';
   };
   const TABS = {
-    Client: [['find', 'Labour'], ['shops', 'Thekedaar'], ['post', 'Post'], ['list', 'Mere kaam'], ['account', 'Account']],
+    Client: [['find', 'Labour'], ['shops', 'Thekedaar'], ['post', 'Post'], ['list', 'Mere kaam'], ['money', 'Hisaab'], ['account', 'Account']],
     Contractor: [['list', 'Kaam'], ['find', 'Labour'], ['team', 'Team'], ['shop', 'Profile'], ['post', 'Post'], ['account', 'Account']],
     Labour: [['worker', 'Meri profile'], ['list', 'Kaam'], ['book', 'Hisaab'], ['account', 'Account']]
   };
   function openTab(id) {
-    ['find', 'post', 'list', 'worker', 'book', 'account', 'team', 'shop', 'shops'].forEach((s) => { $(s).hidden = s !== id; });
+    ['find', 'post', 'list', 'worker', 'book', 'account', 'team', 'shop', 'shops', 'money'].forEach((s) => { $(s).hidden = s !== id; });
     $('nav').querySelectorAll('button').forEach((b) => {
       b.dataset.tab === id ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current');
     });
@@ -414,7 +446,7 @@
 
   async function repost(id, job) {
     try {
-      await addDoc(collection(db, 'jobs'), { title: job.title, cat: job.cat, area: job.area, pay: job.pay, uid: auth.currentUser.uid, name: profile.name, phone: profile.phone, createdAt: serverTimestamp() });
+      await addDoc(collection(db, 'jobs'), { ...(job.photo ? { photo: job.photo } : {}), title: job.title, cat: job.cat, area: job.area, pay: job.pay, uid: auth.currentUser.uid, name: profile.name, phone: profile.phone, createdAt: serverTimestamp() });
       await deleteDoc(doc(db, 'jobs', id));
     } catch (e) { fail(e); }
   }
@@ -427,8 +459,15 @@
     const price = el('p', /^\d+$/.test(job.pay) ? '₹' + job.pay : job.pay);
     price.className = 'price';
     d.append(tag, el('h4', job.title), el('p', t(job.area) + ', Ajmer'), price, el('p', 'Post kiya: ' + job.name + ' · ' + nice(job.createdAt?.toDate?.() || new Date())));
+    if (safePhoto(job.photo)) {
+      const img = el('img', '');
+      img.src = job.photo;
+      img.alt = job.title;
+      img.style.cssText = 'max-width:100%;border-radius:10px';
+      d.append(img);
+    }
     if (job.uid === auth.currentUser.uid) {
-      const b = el('button', 'Ye post hatao');
+      const b = el('button', 'Kaam ho gaya: post hatao');
       b.type = 'button';
       b.className = 'link';
       b.onclick = () => { if (confirm('Post hatana hai?')) deleteDoc(doc(db, 'jobs', id)).catch(fail); };
@@ -548,6 +587,8 @@
       const snap = await getDocs(collection(db, 'workers', uid, 'ratings'));
       const stars = snap.docs.map((x) => x.data().stars);
       const avg = stars.length ? (stars.reduce((a, b) => a + b, 0) / stars.length).toFixed(1) : null;
+      const card = box.closest('.job');
+      if (card && box.closest('#shopList')) card.style.order = -Math.round((avg || 0) * 10);
       const text = el('p', avg ? '★ ' + avg + ' (' + stars.length + ' rating)' : 'Abhi koi rating nahi');
       const pick = el('select', '');
       pick.setAttribute('aria-label', 'Rating do');
@@ -1064,6 +1105,18 @@
   function shopCard(id, x) {
     const d = el('div', '');
     d.className = 'job';
+    d.dataset.id = id;
+    d.dataset.area = (x.area || '').toLowerCase();
+    if (profile.role === 'Client') {
+      const fav = el('button', '');
+      fav.type = 'button';
+      fav.className = 'second fav';
+      fav.onclick = async () => {
+        const ref = teamRef('f_' + id);
+        try { favs.includes(id) ? await deleteDoc(ref) : await setDoc(ref, { type: 'fav', shop: id }); } catch (e) { fail(e); }
+      };
+      d.append(fav);
+    }
     d.append(el('h4', x.name), el('p', [x.area, x.exp && x.exp + ' saal tajurba'].filter(Boolean).join(' · ')), el('p', x.about));
     const photos = el('div', '');
     photos.className = 'photos';
@@ -1078,6 +1131,77 @@
     d.append(stars);
     if (id !== auth.currentUser.uid) { d.append(contact(x.phone), reportButton(id)); ratingBox(id, stars); }
     return d;
+  }
+
+  let favs = [];
+  let deals = [];
+  let shopRateList = [];
+  let jobPhoto = '';
+
+  function filterShops() {
+    const want = $('shopArea').value.trim().toLowerCase();
+    $('shopList').querySelectorAll('.job').forEach((d) => {
+      const liked = favs.includes(d.dataset.id);
+      const b = d.querySelector('.fav');
+      if (b) b.textContent = liked ? '★ Pasand mein hai' : '☆ Pasand mein jodo';
+      d.hidden = !d.dataset.area.includes(want) || ($('onlyFav').checked && !liked);
+    });
+  }
+
+  function quickChips() {
+    const fill = (box, values, input) => $(box).replaceChildren(...values.map((v) => {
+      const b = el('button', v);
+      b.type = 'button';
+      b.setAttribute('aria-pressed', $(input).value === v);
+      b.onclick = () => { $(input).value = v; quickChips(); };
+      return b;
+    }));
+    fill('qcat', ['Building', 'Road', 'Civil', 'Finishing', 'Machine', 'Anya'], 'cat');
+    fill('qarea', AREAS.slice(0, -1), 'area');
+    fill('qpay', ['5000', '10000', '25000', '50000', '100000'], 'pay');
+  }
+
+  function clearJobForm() {
+    jobPhoto = '';
+    $('jpreview').hidden = true;
+    quickChips();
+  }
+
+  function calc() {
+    const total = Number($('cqty').value) * Number($('cprice').value);
+    $('ctotal').textContent = total > 0 ? 'Andaza: ₹' + Math.round(total).toLocaleString('en-IN') : '';
+  }
+
+  function showDeals() {
+    $('deals').replaceChildren(...deals.map((deal) => {
+      const d = el('div', '');
+      d.className = 'job';
+      const paid = deal.pays.reduce((n, x) => n + x.amt, 0);
+      const amt = el('input', '');
+      amt.type = 'tel';
+      amt.inputMode = 'numeric';
+      amt.maxLength = 9;
+      amt.placeholder = 'Kitna diya (₹)';
+      amt.setAttribute('aria-label', 'Kitna diya');
+      const add = el('button', 'Paisa likho');
+      add.type = 'button';
+      add.className = 'main-btn';
+      add.onclick = async () => {
+        const value = Number(amt.value);
+        if (!Number.isInteger(value) || value <= 0) { alert('Rakam sahi likho'); return; }
+        add.disabled = true;
+        try { await setDoc(teamRef(deal.id), { type: 'deal', name: deal.name, total: deal.total, pays: [...deal.pays, { amt: value, date: today() }] }); } catch (e) { fail(e); add.disabled = false; }
+      };
+      const x = el('button', 'Hisaab hatao');
+      x.type = 'button';
+      x.className = 'link';
+      x.onclick = () => { if (confirm('Ye hisaab mit jayega. Hatana hai?')) deleteDoc(teamRef(deal.id)).catch(fail); };
+      const price = el('p', 'Baaki: ₹' + (deal.total - paid));
+      price.className = 'price';
+      d.append(el('h4', deal.name), el('p', 'Tay ₹' + deal.total + ' · diya ₹' + paid), price,
+        ...deal.pays.map((v) => el('p', v.date.split('-').reverse().join('-') + ' · ₹' + v.amt)).reverse(), amt, add, x);
+      return d;
+    }));
   }
 
   function stopExtra() {
@@ -1102,6 +1226,17 @@
     shopRates = [];
     $('members').replaceChildren();
     $('shopList').replaceChildren();
+    favs = [];
+    deals = [];
+    shopRateList = [];
+    showDeals();
+    $('crate').replaceChildren(new Option('Khud rate likhunga', ''));
+    $('cqty').value = $('cprice').value = $('shopArea').value = '';
+    $('onlyFav').checked = false;
+    $('ctotal').textContent = '';
+    $('dealForm').reset();
+    $('post').reset();
+    clearJobForm();
     $('member').reset();
     $('shopForm').reset();
     $('shopSaved').textContent = '';
@@ -1141,6 +1276,16 @@
     if (profile.role === 'Client') {
       stopShops = onSnapshot(query(collection(db, 'shops'), limit(30)), (snap) => {
         $('shopList').replaceChildren(...(snap.docs.length ? snap.docs.map((x) => shopCard(x.id, x.data())) : [empty('Abhi kisi thekedaar ne profile nahi dali.')]));
+        filterShops();
+        shopRateList = snap.docs.flatMap((x) => (x.data().rates || []).filter((r) => r.type === 'work').map((r) => ({ ...r, who: x.data().name })));
+        $('crate').replaceChildren(new Option('Khud rate likhunga', ''), ...shopRateList.map((r, i) => new Option(r.item + ' · ₹' + r.rate + '/' + r.unit + ' · ' + r.who, i)));
+      }, fail);
+      stopTeam = onSnapshot(collection(db, 'users', auth.currentUser.uid, 'team'), (snap) => {
+        const all = snap.docs.map((x) => ({ ...x.data(), id: x.id }));
+        favs = all.filter((x) => x.type === 'fav').map((x) => x.shop);
+        deals = all.filter((x) => x.type === 'deal').map((x) => ({ pays: [], ...x }));
+        filterShops();
+        showDeals();
       }, fail);
     }
   }
@@ -1342,6 +1487,34 @@
     if (await saveSite('s' + Date.now(), { type: 'site', name, client: $('siteClient').value.trim(), deal, items: [] })) $('siteForm').reset();
   };
 
+  $('shopArea').oninput = $('onlyFav').onchange = filterShops;
+  $('cat').onchange = $('area').oninput = $('pay').oninput = quickChips;
+  $('cqty').oninput = $('cprice').oninput = calc;
+  $('crate').onchange = () => {
+    const r = shopRateList[$('crate').value];
+    if ($('crate').value !== '' && r) $('cprice').value = r.rate;
+    calc();
+  };
+  $('jphoto').onchange = async () => {
+    const file = $('jphoto').files[0];
+    if (!file) return;
+    try {
+      jobPhoto = await smallPhoto(file);
+      $('jpreview').src = jobPhoto;
+      $('jpreview').hidden = false;
+    } catch { alert('Ye photo nahi judi, dusri chuno.'); }
+  };
+  $('dealForm').onsubmit = async (e) => {
+    e.preventDefault();
+    const name = $('dname').value.trim();
+    const total = Number($('dtotal').value);
+    if (!name || !Number.isInteger(total) || total <= 0) { alert('Naam aur rakam sahi bharo'); return; }
+    try {
+      await setDoc(teamRef('d' + Date.now()), { type: 'deal', name, total, pays: [] });
+      $('dealForm').reset();
+    } catch (err) { fail(err); }
+  };
+
   $('addRate').onclick = () => {
     const item = $('ritem').value.trim();
     const rate = Number($('rprice').value);
@@ -1426,8 +1599,9 @@
     if (!job.title || !job.area || !job.pay) { $('error').textContent = 'Kaam, ilaaka aur budget teeno bharo'; return; }
     $('postBtn').disabled = true;
     try {
-      await addDoc(collection(db, 'jobs'), { ...job, uid: auth.currentUser.uid, name: profile.name, phone: profile.phone, createdAt: serverTimestamp() });
+      await addDoc(collection(db, 'jobs'), { ...job, ...(jobPhoto ? { photo: jobPhoto } : {}), uid: auth.currentUser.uid, name: profile.name, phone: profile.phone, createdAt: serverTimestamp() });
       $('post').reset();
+      clearJobForm();
       openTab('list');
     } catch (err) { fail(err); }
     $('postBtn').disabled = false;
