@@ -218,6 +218,8 @@
     <div id="team" hidden>
       <div class="chips"><button type="button" id="vAtt" aria-pressed="true">Haazri</button><button type="button" id="vSite" aria-pressed="false">Site hisaab</button><button type="button" id="vTools" aria-pressed="false">Duty, Bill, Saamaan</button></div>
       <div id="attView">
+      <button type="button" class="second" id="invite">Majdooron ko invite bhejo (WhatsApp)</button>
+      <div id="pending"></div>
       <label for="tsite">Is tareekh ko kis site pe?</label>
       <select id="tsite"><option value="">Koi site nahi</option></select>
       <div class="month">
@@ -349,6 +351,23 @@
       </div>
     </div>
 
+    <div id="crew" hidden>
+      <div id="join" class="box" hidden>
+        <h3>Team ka bulawa aaya hai</h3>
+        <p>Join karne par thekedaar ko aapka naam dikhega.</p>
+        <button type="button" class="main-btn" id="joinYes">Team join karo</button>
+        <button type="button" class="link" id="joinNo">Nahi</button>
+      </div>
+      <p id="crewState" class="empty"></p>
+      <div id="crewBody" hidden>
+        <h3 id="crewRole"></h3>
+        <label for="cdate">Tareekh</label>
+        <input id="cdate" type="date">
+        <div id="crewList"></div>
+        <button type="button" class="link" id="leave">Team chhodo</button>
+      </div>
+    </div>
+
     <div id="money" hidden>
       <div class="box">
         <h3>Kharcha calculator</h3>
@@ -464,10 +483,10 @@
   const TABS = {
     Client: [['find', 'Labour'], ['shops', 'Thekedaar'], ['post', 'Post'], ['list', 'Mere kaam'], ['money', 'Hisaab'], ['account', 'Account']],
     Contractor: [['list', 'Kaam'], ['find', 'Labour'], ['team', 'Team'], ['shop', 'Profile'], ['post', 'Post'], ['account', 'Account']],
-    Labour: [['worker', 'Meri profile'], ['list', 'Kaam'], ['book', 'Hisaab'], ['account', 'Account']]
+    Labour: [['worker', 'Meri profile'], ['list', 'Kaam'], ['crew', 'Team'], ['book', 'Hisaab'], ['account', 'Account']]
   };
   function openTab(id) {
-    ['find', 'post', 'list', 'worker', 'book', 'account', 'team', 'shop', 'shops', 'money', 'chat'].forEach((s) => { $(s).hidden = s !== id; });
+    ['find', 'post', 'list', 'worker', 'book', 'account', 'team', 'shop', 'shops', 'money', 'chat', 'crew'].forEach((s) => { $(s).hidden = s !== id; });
     $('nav').querySelectorAll('button').forEach((b) => {
       b.dataset.tab === id ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current');
     });
@@ -817,13 +836,69 @@
   const teamRef = (id) => doc(db, 'users', auth.currentUser.uid, 'team', id);
   const safePhoto = (x) => typeof x === 'string' && x.startsWith('data:image/jpeg;base64,');
 
+  const crewDoc = (owner, ...path) => doc(db, 'crews', owner, ...path);
+  const crewCol = (owner, name) => collection(db, 'crews', owner, name);
+  let crewPeople = [];
+  let crewMoney = {};
+
   async function addMember(id, name, phone, wage) {
-    if (members.some((m) => m.id === id)) { alert('Ye pehle se team mein hai.'); return false; }
+    const key = 'm' + id.replace(/^m/, '');
+    if (members.some((m) => m.id === key)) { alert('Ye pehle se team mein hai.'); return false; }
+    const me = auth.currentUser.uid;
     try {
-      await setDoc(teamRef(id), { name, phone, wage, att: {} });
+      await setDoc(crewDoc(me, 'members', key), { name, role: 'worker', status: 'active', app: false });
+      await setDoc(crewDoc(me, 'money', key), { wage, phone, att: {} });
       alert(name + ' team mein jud gaya.');
       return true;
     } catch (e) { fail(e); return false; }
+  }
+
+  async function migrateTeam(old) {
+    const me = auth.currentUser.uid;
+    for (const m of old) {
+      const key = 'm' + m.id.replace(/^m/, '');
+      try {
+        await setDoc(crewDoc(me, 'members', key), { name: m.name, role: 'worker', status: 'active', app: false });
+        await setDoc(crewDoc(me, 'money', key), { wage: m.wage, phone: m.phone || '', att: m.att || {} });
+        for (const [date, v] of Object.entries(m.att || {})) {
+          if (v.t) await setDoc(crewDoc(me, 'days', date), { marks: { [key]: v.t } }, { merge: true });
+        }
+        await deleteDoc(teamRef(m.id));
+      } catch (e) { fail(e); return; }
+    }
+  }
+
+  function mergeCrew() {
+    members = crewPeople.filter((m) => m.status === 'active').map((m) => ({ wage: 0, phone: '', att: {}, ...m, ...(crewMoney[m.id] || {}), id: m.id }));
+    showPending();
+    showSites();
+    showTeam();
+    showPeople();
+  }
+
+  function showPending() {
+    const me = auth.currentUser.uid;
+    $('pending').replaceChildren(...crewPeople.filter((m) => m.status === 'pending').map((m) => {
+      const d = el('div', '');
+      d.className = 'job';
+      const yes = el('button', 'Accept karo');
+      yes.type = 'button';
+      yes.className = 'main-btn wa';
+      yes.onclick = async () => {
+        const wage = Number(prompt(m.name + ' ki dihadi (₹):', '500'));
+        if (!Number.isInteger(wage) || wage <= 0) return;
+        try {
+          await setDoc(crewDoc(me, 'money', m.id), { wage, phone: '', att: {} });
+          await setDoc(crewDoc(me, 'members', m.id), { status: 'active' }, { merge: true });
+        } catch (e) { fail(e); }
+      };
+      const no = el('button', 'Mana karo');
+      no.type = 'button';
+      no.className = 'link';
+      no.onclick = () => deleteDoc(crewDoc(me, 'members', m.id)).catch(fail);
+      d.append(el('h4', m.name), el('p', 'Team join karna chahta hai'), yes, no);
+      return d;
+    }));
   }
 
   function memberCard(id) {
@@ -868,20 +943,37 @@
       const text = 'KaamNaka hisaab (' + $('tdate').value.slice(0, 7) + ')\n' + m.name + '\n' + d.dataset.sum;
       window.open('https://wa.me/' + (m.phone ? '91' + m.phone : '') + '?text=' + encodeURIComponent(text), '_blank', 'noopener');
     };
+    const boss = el('button', '');
+    boss.type = 'button';
+    boss.className = 'second boss';
+    boss.onclick = () => {
+      const m = members.find((x) => x.id === id);
+      setDoc(crewDoc(auth.currentUser.uid, 'members', id), { role: m.role === 'supervisor' ? 'worker' : 'supervisor' }, { merge: true }).catch(fail);
+    };
     const remove = el('button', 'Team se hatao');
     remove.type = 'button';
     remove.className = 'link';
     remove.onclick = () => {
-      if (confirm('Is majdoor ka poora hisaab mit jayega. Hatana hai?')) deleteDoc(teamRef(id)).catch(fail);
+      if (!confirm('Is majdoor ka poora hisaab mit jayega. Hatana hai?')) return;
+      const me = auth.currentUser.uid;
+      Promise.all([deleteDoc(crewDoc(me, 'members', id)), deleteDoc(crewDoc(me, 'money', id))]).catch(fail);
     };
-    d.append(row, send, remove);
+    d.append(row, send, boss, remove);
     return d;
   }
 
   async function saveDay(id, date, value) {
     if (!date) return;
     $('error').textContent = '';
-    try { await setDoc(teamRef(id), { att: { [date]: value } }, { merge: true }); } catch (e) { fail(e); }
+    await writeDay(auth.currentUser.uid, id, date, value);
+  }
+
+  async function writeDay(owner, id, date, value) {
+    try {
+      const writes = [setDoc(crewDoc(owner, 'money', id), { att: { [date]: value } }, { merge: true })];
+      if (value.t) writes.push(setDoc(crewDoc(owner, 'days', date), { marks: { [id]: value.t } }, { merge: true }));
+      await Promise.all(writes);
+    } catch (e) { fail(e); }
   }
 
   function showTeam() {
@@ -900,7 +992,10 @@
       const due = Object.values(m.att).reduce((n, v) => n + v.e - v.a, 0);
       d.dataset.sum = 'Haazri: ' + days + ' din\nKamai: ₹' + earned + '\nAdvance: ₹' + paid + '\nKul baaki: ₹' + due;
       const [title, line1, line2] = d.querySelectorAll('h4, p');
-      title.textContent = m.name + ' · ₹' + m.wage + '/din';
+      title.textContent = m.name + (m.role === 'supervisor' ? ' (Supervisor)' : '') + ' · ₹' + m.wage + '/din';
+      const boss = d.querySelector('.boss');
+      boss.hidden = !m.app;
+      boss.textContent = m.role === 'supervisor' ? 'Supervisor se hatao' : 'Supervisor banao';
       line1.textContent = 'Is mahine: ' + days + ' din · kamai ₹' + earned + ' · advance ₹' + paid;
       line2.textContent = 'Kul baaki: ₹' + due;
       d.querySelectorAll('.att button').forEach((b) => b.setAttribute('aria-pressed', m.att[date]?.t === b.dataset.type));
@@ -1107,6 +1202,158 @@
       row.append(el('span', tool.name + ' (' + tool.qty + ') · ' + (tool.holder || 'pata nahi')), move, x);
       return row;
     }));
+  }
+
+  let crewOwner = '';
+  let myEntry = null;
+  let crewMarks = {};
+  let stopCrew = [];
+  let stopDay = null;
+  let stopInside = [];
+  let invite = '';
+  try {
+    invite = new URLSearchParams(location.search).get('team') || localStorage.getItem('join') || '';
+    if (!/^[A-Za-z0-9]{2,128}$/.test(invite)) invite = '';
+    if (invite) localStorage.setItem('join', invite);
+  } catch {}
+
+  function clearInvite() {
+    invite = '';
+    try { localStorage.removeItem('join'); } catch {}
+    history.replaceState(null, '', location.pathname);
+    $('join').hidden = true;
+  }
+
+  function stopInner() {
+    stopInside.forEach((f) => f());
+    stopInside = [];
+    stopDay?.();
+    stopDay = null;
+    crewPeople = [];
+    crewMoney = {};
+    crewMarks = {};
+    $('crewList').replaceChildren();
+    $('crewBody').hidden = true;
+  }
+
+  function stopMyCrew() {
+    stopCrew.forEach((f) => f());
+    stopCrew = [];
+    stopInner();
+    crewOwner = '';
+    myEntry = null;
+    $('join').hidden = true;
+    $('crewState').textContent = '';
+  }
+
+  function watchDay() {
+    stopDay?.();
+    crewMarks = {};
+    stopDay = onSnapshot(crewDoc(crewOwner, 'days', $('cdate').value), (snap) => {
+      crewMarks = snap.exists() ? snap.data().marks || {} : {};
+      showCrew();
+    }, fail);
+  }
+
+  function watchInside() {
+    stopInner();
+    const me = auth.currentUser.uid;
+    const boss = myEntry.role === 'supervisor';
+    $('crewBody').hidden = false;
+    $('cdate').value = $('cdate').max = today();
+    stopInside.push(onSnapshot(crewCol(crewOwner, 'members'), (snap) => {
+      crewPeople = snap.docs.map((x) => ({ ...x.data(), id: x.id })).filter((m) => m.status === 'active');
+      showCrew();
+    }, fail));
+    stopInside.push(boss
+      ? onSnapshot(crewCol(crewOwner, 'money'), (snap) => {
+        crewMoney = Object.fromEntries(snap.docs.map((x) => [x.id, x.data()]));
+        showCrew();
+      }, fail)
+      : onSnapshot(crewDoc(crewOwner, 'money', me), (snap) => {
+        crewMoney = snap.exists() ? { [me]: snap.data() } : {};
+        showCrew();
+      }, fail));
+    watchDay();
+  }
+
+  function showCrew() {
+    if (!myEntry || $('crewBody').hidden) return;
+    const me = auth.currentUser.uid;
+    const boss = myEntry.role === 'supervisor';
+    const date = $('cdate').value;
+    const names = { full: 'P (aaya)', half: '½ (aadha din)', none: 'A (nahi aaya)' };
+    $('crewRole').textContent = boss ? 'Aap Supervisor ho' : 'Meri Team';
+    const typing = document.activeElement?.closest?.('#crewList') ? document.activeElement.dataset.key : '';
+    const drafts = typing ? document.activeElement.value : '';
+    $('crewList').replaceChildren(...crewPeople.map((m) => {
+      const d = el('div', '');
+      d.className = 'job';
+      const mark = crewMarks[m.id];
+      d.append(el('h4', m.name + (m.id === me ? ' (aap)' : '')), el('p', mark ? names[mark] : 'Abhi haazri nahi lagi'));
+      const money = crewMoney[m.id];
+      if (money) {
+        const month = Object.entries(money.att || {}).filter(([k]) => k.startsWith(date.slice(0, 7))).map(([, v]) => v);
+        const sum = (list, k) => list.reduce((n, v) => n + (v[k] || 0), 0);
+        const all = Object.values(money.att || {});
+        d.append(el('p', 'Is mahine: kamai ₹' + sum(month, 'e') + ' · advance ₹' + sum(month, 'a')), el('p', 'Kul baaki: ₹' + (sum(all, 'e') - sum(all, 'a'))));
+        if (money.att?.[date]?.a) d.append(el('p', 'Is din ka advance: ₹' + money.att[date].a));
+      }
+      if (boss && money) {
+        const row = el('div', '');
+        row.className = 'att';
+        const old = money.att?.[date] || {};
+        [['P', 'full', 1], ['½', 'half', 0.5], ['A', 'none', 0]].forEach(([text, type, part]) => {
+          const b = el('button', text);
+          b.type = 'button';
+          b.className = text === '½' ? 'H' : text;
+          b.setAttribute('aria-pressed', mark === type);
+          b.onclick = () => writeDay(crewOwner, m.id, date, { t: type, e: Math.round(money.wage * part), a: old.a || 0 });
+          row.append(b);
+        });
+        const adv = el('input', '');
+        adv.type = 'tel';
+        adv.inputMode = 'numeric';
+        adv.maxLength = 6;
+        adv.placeholder = '₹ Advance';
+        adv.setAttribute('aria-label', 'Advance ' + m.name);
+        adv.dataset.key = m.id + date;
+        adv.value = typing === adv.dataset.key ? drafts : old.a || '';
+        adv.onchange = () => {
+          const a = Number(adv.value.trim());
+          if (!Number.isInteger(a) || a < 0) { alert('Advance mein sirf number likho'); return; }
+          writeDay(crewOwner, m.id, date, { t: old.t || '', e: old.e || 0, a });
+        };
+        row.append(adv);
+        d.append(row);
+      }
+      return d;
+    }));
+    if (typing) [...$('crewList').querySelectorAll('input')].find((i) => i.dataset.key === typing)?.focus();
+  }
+
+  function startMyCrew() {
+    const me = auth.currentUser.uid;
+    let stopMine = null;
+    stopCrew.push(() => stopMine?.());
+    stopCrew.push(onSnapshot(doc(db, 'users', me, 'team', 'crew'), (snap) => {
+      stopMine?.();
+      stopMine = null;
+      stopInner();
+      myEntry = null;
+      crewOwner = snap.exists() ? snap.data().owner : '';
+      $('join').hidden = !invite || crewOwner === invite || invite === me;
+      if (!crewOwner) { $('crewState').textContent = invite ? '' : 'Aap abhi kisi team mein nahi ho. Thekedaar se invite link maango.'; return; }
+      stopMine = onSnapshot(crewDoc(crewOwner, 'members', me), (mine) => {
+        const before = myEntry;
+        myEntry = mine.exists() ? mine.data() : null;
+        $('crewState').textContent = !myEntry ? 'Aap is team mein nahi ho.' : myEntry.status === 'pending' ? 'Request bhej di. Thekedaar ke accept karne ka intezaar hai.' : '';
+        if (myEntry?.status !== 'active') stopInner();
+        else if (before?.status !== 'active' || before.role !== myEntry.role) watchInside();
+        else showCrew();
+      }, fail);
+    }, fail));
+    if (invite && invite !== me) openTab('crew');
   }
 
   function rateTable(rates) {
@@ -1494,8 +1741,19 @@
     $('msgs').textContent = '💬';
   }
 
+  let stopOwner = [];
+  function stopCrewOwner() {
+    stopOwner.forEach((f) => f());
+    stopOwner = [];
+    crewPeople = [];
+    crewMoney = {};
+  }
+
   function stopExtra() {
     stopRequests();
+    stopMyCrew();
+    stopCrewOwner();
+    $('pending').replaceChildren();
     stopTeam?.();
     stopShops?.();
     stopTeam = stopShops = null;
@@ -1537,6 +1795,8 @@
   async function startExtra() {
     stopExtra();
     startRequests();
+    if (profile.role === 'Labour') startMyCrew();
+    else if (invite && invite !== auth.currentUser.uid) alert('Team join karne ke liye Account mein jaake role "Labour" karo.');
     if (profile.role === 'Contractor') {
       $('tdate').value = $('tdate').max = today();
       const next = new Date(today() + 'T12:00:00');
@@ -1544,7 +1804,8 @@
       $('ddate').value = next.toISOString().slice(0, 10);
       stopTeam = onSnapshot(collection(db, 'users', auth.currentUser.uid, 'team'), (snap) => {
         const all = snap.docs.map((x) => ({ ...x.data(), id: x.id }));
-        members = all.filter((x) => !x.type).map((x) => ({ att: {}, ...x }));
+        const old = all.filter((x) => !x.type);
+        if (old.length) migrateTeam(old);
         sites = all.filter((x) => x.type === 'site').map((x) => ({ items: [], ...x }));
         tools = all.filter((x) => x.type === 'tool');
         showSites();
@@ -1552,6 +1813,15 @@
         showPeople();
         showTools();
       }, fail);
+      const me = auth.currentUser.uid;
+      stopOwner.push(onSnapshot(crewCol(me, 'members'), (snap) => {
+        crewPeople = snap.docs.map((x) => ({ ...x.data(), id: x.id }));
+        mergeCrew();
+      }, fail));
+      stopOwner.push(onSnapshot(crewCol(me, 'money'), (snap) => {
+        crewMoney = Object.fromEntries(snap.docs.map((x) => [x.id, x.data()]));
+        mergeCrew();
+      }, fail));
       try {
         const snap = await getDoc(doc(db, 'shops', auth.currentUser.uid));
         if (snap.exists()) {
@@ -1817,6 +2087,27 @@
     $('text').value = '';
     try { await addDoc(collection(db, 'requests', openId, 'messages'), { by: auth.currentUser.uid, text, at: serverTimestamp() }); } catch (err) { $('text').value = text; fail(err); }
   };
+
+  $('invite').onclick = () => share('KaamNaka pe meri team join karo. Login karke "Labour" chuno:\n' + location.origin + location.pathname + '?team=' + auth.currentUser.uid);
+  $('joinNo').onclick = () => { clearInvite(); if (!crewOwner) $('crewState').textContent = 'Aap abhi kisi team mein nahi ho.'; };
+  $('joinYes').onclick = async () => {
+    const me = auth.currentUser.uid;
+    const owner = invite;
+    try {
+      await setDoc(crewDoc(owner, 'members', me), { name: profile.name, role: 'worker', status: 'pending', app: true });
+      clearInvite();
+      await setDoc(doc(db, 'users', me, 'team', 'crew'), { type: 'crew', owner });
+    } catch (e) { fail(e); }
+  };
+  $('leave').onclick = async () => {
+    if (!confirm('Team chhodni hai?')) return;
+    const me = auth.currentUser.uid;
+    try {
+      await deleteDoc(crewDoc(crewOwner, 'members', me));
+      await deleteDoc(doc(db, 'users', me, 'team', 'crew'));
+    } catch (e) { fail(e); }
+  };
+  $('cdate').onchange = () => { if (!$('cdate').value) $('cdate').value = today(); watchDay(); showCrew(); };
 
   $('addRate').onclick = () => {
     const item = $('ritem').value.trim();

@@ -41,3 +41,6 @@ Next: request -> accept -> reveal phone number (all roles; needs schema and rule
 
 Contact rules (owner's decision): Client/Contractor may call Labour directly. Labour->anyone and Client<->Contractor need a request with one message;
 after accept, numbers are revealed and in-app chat opens. Jobs and shop profiles no longer store phone numbers.
+
+Shared team: crews/{contractorUid}/members|days|money. Contractor = admin (invite link, accept, remove, make supervisor).
+Supervisor marks attendance/advance and sees all money. Workers see everyone's attendance, only their own money.

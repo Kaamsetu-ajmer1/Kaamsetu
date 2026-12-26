@@ -8,6 +8,39 @@ service cloud.firestore {
         && get(/databases/$(database)/documents/requests/$(a + '_' + b)).data.status == 'accepted';
     }
 
+    function inCrew(o) {
+      return exists(/databases/$(database)/documents/crews/$(o)/members/$(request.auth.uid))
+        && get(/databases/$(database)/documents/crews/$(o)/members/$(request.auth.uid)).data.status == 'active';
+    }
+    function crewBoss(o) {
+      return request.auth.uid == o
+        || (inCrew(o) && get(/databases/$(database)/documents/crews/$(o)/members/$(request.auth.uid)).data.role == 'supervisor');
+    }
+
+    match /crews/{o} {
+      match /members/{m} {
+        allow read: if request.auth != null && (request.auth.uid == o || request.auth.uid == m || inCrew(o));
+        allow create: if request.auth != null && (request.auth.uid == o
+          || (request.auth.uid == m
+            && request.resource.data.keys().hasOnly(['name', 'role', 'status', 'app'])
+            && request.resource.data.role == 'worker'
+            && request.resource.data.status == 'pending'
+            && request.resource.data.name == get(/databases/$(database)/documents/users/$(request.auth.uid)).data.name));
+        allow update: if request.auth != null && request.auth.uid == o;
+        allow delete: if request.auth != null && (request.auth.uid == o || request.auth.uid == m);
+      }
+      match /days/{date} {
+        allow read: if request.auth != null && (request.auth.uid == o || inCrew(o));
+        allow write: if request.auth != null && crewBoss(o);
+      }
+      match /money/{m} {
+        allow read: if request.auth != null && (crewBoss(o) || (request.auth.uid == m && inCrew(o)));
+        allow create, delete: if request.auth != null && request.auth.uid == o;
+        allow update: if request.auth != null && (request.auth.uid == o
+          || (crewBoss(o) && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['att'])));
+      }
+    }
+
     match /requests/{id} {
       allow read: if request.auth != null
         && (resource.data.from == request.auth.uid || resource.data.to == request.auth.uid);
