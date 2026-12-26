@@ -12,6 +12,19 @@ service cloud.firestore {
         && request.resource.data.phone.matches('[6-9][0-9]{9}');
     }
 
+    match /workers/{uid} {
+      allow get: if request.auth != null && (request.auth.uid == uid || resource.data.free == true);
+      allow list: if request.auth != null && resource.data.free == true;
+      allow create, update: if request.auth != null && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['skill', 'area', 'rate', 'free', 'name', 'phone'])
+        && text(request.resource.data.skill, 40)
+        && text(request.resource.data.area, 60)
+        && request.resource.data.rate.matches('[0-9]{2,5}')
+        && request.resource.data.free is bool
+        && request.resource.data.name == get(/databases/$(database)/documents/users/$(request.auth.uid)).data.name
+        && request.resource.data.phone == get(/databases/$(database)/documents/users/$(request.auth.uid)).data.phone;
+    }
+
     match /jobs/{id} {
       allow read: if request.auth != null;
       allow create: if request.auth != null
