@@ -118,7 +118,7 @@
       <input id="area" maxlength="60">
       <label for="pay">Budget ya dihadi (jaise: 700 per din)</label>
       <input id="pay" maxlength="40">
-      <p>Aapka naam aur mobile number login karne walon ko dikhega.</p>
+      <p>Aapka naam aur mobile number login karne walon ko dikhega. Post sirf aaj ke din dikhega.</p>
       <button class="main-btn" id="postBtn">Kaam post karo</button>
     </form>
 
@@ -278,6 +278,15 @@
   const nice = (d) => d.toLocaleDateString(lang === 'hi' ? 'hi-IN' : 'en-IN', { day: 'numeric', month: 'short' });
   const el = (tag, text) => { const n = document.createElement(tag); n.textContent = t(text); return n; };
 
+  const isToday = (job) => (job.createdAt?.toDate?.() || new Date()).toDateString() === new Date().toDateString();
+
+  async function repost(id, job) {
+    try {
+      await addDoc(collection(db, 'jobs'), { title: job.title, cat: job.cat, area: job.area, pay: job.pay, uid: auth.currentUser.uid, name: profile.name, phone: profile.phone, createdAt: serverTimestamp() });
+      await deleteDoc(doc(db, 'jobs', id));
+    } catch (e) { fail(e); }
+  }
+
   function card(id, job) {
     const d = el('div', '');
     d.className = 'job';
@@ -291,6 +300,13 @@
       b.type = 'button';
       b.className = 'link';
       b.onclick = () => { if (confirm('Post hatana hai?')) deleteDoc(doc(db, 'jobs', id)).catch(fail); };
+      if (!isToday(job)) {
+        const again = el('button', 'Aaj ke liye dobara post karo');
+        again.type = 'button';
+        again.className = 'main-btn';
+        again.onclick = () => { again.disabled = true; repost(id, job); };
+        d.append(el('p', 'Purana post: ab dusron ko nahi dikhta.'), again);
+      }
       d.append(b);
     } else {
       d.append(contact(job.phone), reportButton(job.uid));
@@ -419,7 +435,7 @@
     const cat = $('jcat').value;
     const mine = $('jarea').value === 'mine';
     const place = (area === 'Anya' ? $('warea').value : area).trim().toLowerCase();
-    const list = allJobs.filter((j) => (!cat || j.cat === cat) && (!mine || (place && j.area.toLowerCase().includes(place))));
+    const list = allJobs.filter((j) => (isToday(j) || j.uid === auth.currentUser.uid) && (!cat || j.cat === cat) && (!mine || (place && j.area.toLowerCase().includes(place))));
     $('jobs').replaceChildren(...(list.length ? list.map((j) => card(j.id, j)) : [empty('Abhi koi kaam nahi hai.')]));
   }
 
