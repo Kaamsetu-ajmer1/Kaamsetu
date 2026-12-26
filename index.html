@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="hi-Latn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#1E3A8A">
+<title>KaamSetu - Ajmer</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: system-ui, sans-serif; background: #F4F6FB; color: #0F172A; }
+  header { background: #1E3A8A; color: #fff; padding: 32px 20px 24px; }
+  header h1 { margin: 0; font-size: 34px; }
+  header p { margin: 4px 0 0; }
+  main { max-width: 480px; margin: 0 auto; padding: 20px; }
+  button, input { font: inherit; width: 100%; border-radius: 14px; }
+  button { cursor: pointer; }
+  .role { display: block; text-align: left; background: #fff; border: 2px solid #CBD5E1; padding: 18px; margin-bottom: 14px; color: #0F172A; }
+  .role b { display: block; font-size: 22px; }
+  input { height: 56px; border: 2px solid #CBD5E1; padding: 0 14px; font-size: 20px; margin: 8px 0 14px; }
+  .main-btn { height: 56px; border: 0; background: #C2410C; color: #fff; font-size: 20px; font-weight: 700; }
+  .link { background: none; border: 0; color: #1E3A8A; min-height: 48px; text-decoration: underline; }
+  .error { color: #B91C1C; font-weight: 600; }
+  [hidden] { display: none; }
+</style>
+</head>
+<body>
+<header>
+  <h1>KaamSetu</h1>
+  <p>Ajmer mein kaam aur kaarigar, ek jagah</p>
+</header>
+<main>
+  <section id="roles">
+    <h2>Aap kaun ho?</h2>
+    <button class="role" data-role="Client"><b>Client</b>Mujhe kaam karwana hai</button>
+    <button class="role" data-role="Contractor"><b>Contractor / Thekedaar</b>Mujhe project aur labour chahiye</button>
+    <button class="role" data-role="Labour"><b>Labour / Mistri</b>Mujhe rozgaar chahiye</button>
+  </section>
+
+  <form id="login" hidden novalidate>
+    <h2 id="loginTitle"></h2>
+    <label for="name">Aapka naam</label>
+    <input id="name" autocomplete="name">
+    <label for="phone">Mobile number</label>
+    <input id="phone" type="tel" inputmode="numeric" maxlength="10" autocomplete="tel-national">
+    <p id="error" class="error" role="alert"></p>
+    <button class="main-btn">Aage badho</button>
+    <button type="button" class="link back">Wapas</button>
+    <p>Demo: abhi OTP nahi aata. Data sirf aapke phone mein rehta hai.</p>
+  </form>
+
+  <section id="home" hidden>
+    <h2 id="hello"></h2>
+    <p id="info"></p>
+    <p>Agla step: kaam post karna aur kaam ki list.</p>
+    <button type="button" class="link back">Logout</button>
+  </section>
+</main>
+<script>
+  const $ = (id) => document.getElementById(id);
+  const KEY = 'kaamsetu-user';
+  let role = '';
+
+  function load() {
+    try { return JSON.parse(localStorage.getItem(KEY)); } catch { return null; }
+  }
+  function show(id) {
+    ['roles', 'login', 'home'].forEach((s) => { $(s).hidden = s !== id; });
+  }
+  function home(user) {
+    $('hello').textContent = 'Namaste, ' + user.name + '!';
+    $('info').textContent = user.role + ' · ' + user.phone;
+    show('home');
+  }
+
+  document.querySelectorAll('.role').forEach((b) => b.addEventListener('click', () => {
+    role = b.dataset.role;
+    $('loginTitle').textContent = role + ' login';
+    $('error').textContent = '';
+    show('login');
+  }));
+
+  $('login').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const name = $('name').value.trim();
+    const phone = $('phone').value.trim();
+    if (!name) { $('error').textContent = 'Naam likhiye'; return; }
+    if (!/^[6-9]\d{9}$/.test(phone)) { $('error').textContent = '10 ank ka sahi mobile number likhiye'; return; }
+    const user = { role, name, phone };
+    try { localStorage.setItem(KEY, JSON.stringify(user)); } catch {}
+    home(user);
+  });
+
+  document.querySelectorAll('.back').forEach((b) => b.addEventListener('click', () => {
+    try { localStorage.removeItem(KEY); } catch {}
+    $('login').reset();
+    show('roles');
+  }));
+
+  const saved = load();
+  if (saved) home(saved);
+</script>
+</body>
+</html>
