@@ -57,6 +57,26 @@ service cloud.firestore {
         && request.resource.data.at == request.time;
     }
 
+    match /users/{uid}/team/{member} {
+      allow read, write: if request.auth != null && request.auth.uid == uid;
+    }
+
+    match /shops/{uid} {
+      allow read: if request.auth != null;
+      allow create, update: if request.auth != null && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['about', 'exp', 'area', 'photos', 'rates', 'name', 'phone'])
+        && text(request.resource.data.about, 300)
+        && text(request.resource.data.area, 60)
+        && request.resource.data.exp is string && request.resource.data.exp.size() <= 2
+        && request.resource.data.rates is list && request.resource.data.rates.size() <= 50
+        && request.resource.data.photos is list && request.resource.data.photos.size() <= 3
+        && (request.resource.data.photos.size() < 1 || request.resource.data.photos[0].size() <= 60000)
+        && (request.resource.data.photos.size() < 2 || request.resource.data.photos[1].size() <= 60000)
+        && (request.resource.data.photos.size() < 3 || request.resource.data.photos[2].size() <= 60000)
+        && request.resource.data.name == get(/databases/$(database)/documents/users/$(request.auth.uid)).data.name
+        && request.resource.data.phone == get(/databases/$(database)/documents/users/$(request.auth.uid)).data.phone;
+    }
+
     match /jobs/{id} {
       allow read: if request.auth != null;
       allow create: if request.auth != null

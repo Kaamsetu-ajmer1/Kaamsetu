@@ -68,6 +68,16 @@
   .att .P[aria-pressed="true"] { background: #166534; }
   .att .H[aria-pressed="true"] { background: #92400E; }
   .att .A[aria-pressed="true"] { background: #B91C1C; }
+  textarea { min-height: 80px; }
+  nav button { font-size: 13px; padding: 0 2px; }
+  .photos { display: flex; gap: 8px; flex-wrap: wrap; margin: 8px 0; }
+  .photos img { width: 96px; height: 96px; object-fit: cover; border-radius: 10px; }
+  .rates { width: 100%; border-collapse: collapse; margin: 8px 0; }
+  .rates td { padding: 6px 0; border-bottom: 1px solid #E2E8F0; }
+  .rates td:last-child { text-align: right; font-weight: 700; }
+  .member .att { padding: 8px 0 0; }
+  .member .att input { flex: 1; width: auto; }
+  .xs { border: 0; background: none; color: #B91C1C; min-height: 44px; }
   [hidden] { display: none !important; }
 </style>
 </head>
@@ -172,6 +182,62 @@
       <div id="days"></div>
     </div>
 
+    <div id="team" hidden>
+      <div class="month">
+        <button type="button" id="tprev" aria-label="Pichla din">‹</button>
+        <input id="tdate" type="date" aria-label="Tareekh" style="width:auto;margin:0">
+        <button type="button" id="tnext" aria-label="Agla din">›</button>
+      </div>
+      <p class="note">Chuni hui tareekh ki haazri aur advance bharo. Neeche har majdoor ka us mahine ka hisaab hai.</p>
+      <div id="members"></div>
+      <form id="member" class="box" novalidate>
+        <h3>Team mein majdoor jodo</h3>
+        <label for="mname2">Naam</label>
+        <input id="mname2" maxlength="50">
+        <label for="mphone">Mobile (zaroori nahi)</label>
+        <input id="mphone" type="tel" inputmode="numeric" maxlength="10">
+        <label for="mwage">Dihadi (₹)</label>
+        <input id="mwage" type="tel" inputmode="numeric" maxlength="5">
+        <button class="main-btn">Jodo</button>
+      </form>
+    </div>
+
+    <div id="shop" hidden>
+      <form id="shopForm" class="box" novalidate>
+        <h3>Meri profile aur rate list</h3>
+        <label for="about">Aap kya kaam karte ho?</label>
+        <textarea id="about" maxlength="300"></textarea>
+        <label for="sexp">Tajurba (saal)</label>
+        <input id="sexp" type="tel" inputmode="numeric" maxlength="2">
+        <label for="sarea">Ilaaka</label>
+        <input id="sarea" maxlength="60">
+
+        <h3>Apne kaam ki photo (3 tak)</h3>
+        <div id="sphotos" class="photos"></div>
+        <input id="sphoto" type="file" accept="image/*" aria-label="Kaam ki photo jodo">
+
+        <h3>Rate list</h3>
+        <label for="rtype">Kis cheez ka rate?</label>
+        <select id="rtype"><option value="work">Kaam (labour rate)</option><option value="material">Material</option></select>
+        <label for="ritem">Naam (jaise: Plaster, Cement)</label>
+        <input id="ritem" maxlength="40">
+        <label for="runit">Unit</label>
+        <select id="runit"><option>sqft</option><option>sqm</option><option>running ft</option><option>cft</option><option>din</option><option>nag</option><option>bag</option><option>kg</option><option>ton</option><option>1000 eent</option><option>trolley</option><option>ghanta</option><option>poora kaam</option></select>
+        <label for="rprice">Rate (₹)</label>
+        <input id="rprice" type="tel" inputmode="numeric" maxlength="7">
+        <button type="button" class="second" id="addRate">Rate jodo</button>
+        <div id="myRates"></div>
+        <p class="note">Ye profile, photo aur aapka number login karne walon ko dikhega.</p>
+        <button class="main-btn">Profile post karo</button>
+        <p id="shopSaved" role="status"></p>
+      </form>
+    </div>
+
+    <div id="shops" hidden>
+      <h3>Thekedaar aur unke rate</h3>
+      <div id="shopList"></div>
+    </div>
+
     <div id="find" hidden>
       <h3>Labour dhoondo</h3>
       <label for="filter">Hunar chuno</label>
@@ -235,7 +301,7 @@
     'P = aaya, ½ = aadha din, A = nahi aaya. Us din ka advance aage wale khaane mein likho. Sab apne aap save hota hai.': 'P = आया, ½ = आधा दिन, A = नहीं आया। उस दिन का एडवांस आगे वाले खाने में लिखो। सब अपने आप सेव होता है।',
     'Advance likho': 'एडवांस लिखो', 'Advance (₹)': 'एडवांस (₹)', 'Advance save karo': 'एडवांस सेव करो', 'Haazri': 'हाज़री', 'Poora din': 'पूरा दिन', 'Aadha din': 'आधा दिन', 'Chhutti / sirf paisa mila': 'छुट्टी / सिर्फ़ पैसा मिला',
     'Kamai (₹)': 'कमाई (₹)', 'Mila (₹)': 'मिला (₹)', 'Likh lo': 'लिख लो',
-    'Meri profile': 'प्रोफ़ाइल', 'Kaam': 'काम', 'Hisaab': 'हिसाब', 'Account': 'खाता', 'Labour': 'मज़दूर', 'Post karo': 'पोस्ट करो', 'Mere kaam': 'मेरे काम',
+    'Meri profile': 'प्रोफ़ाइल', 'Kaam': 'काम', 'Hisaab': 'हिसाब', 'Account': 'खाता', 'Labour': 'मज़दूर', 'Post karo': 'पोस्ट करो', 'Post': 'पोस्ट', 'Team': 'टीम', 'Profile': 'प्रोफ़ाइल', 'Thekedaar': 'ठेकेदार', 'Mere kaam': 'मेरे काम',
     'Naye kaam': 'नए काम', 'Sab category': 'सब तरह के काम', 'Sab ilaake': 'सब इलाके', 'Sirf mera ilaaka': 'सिर्फ़ मेरा इलाका',
     'Call karo': 'कॉल करो', 'Shikayat karo': 'शिकायत करो', 'Logout': 'लॉगआउट', 'Abhi koi kaam nahi hai.': 'अभी कोई काम नहीं है।', 'per din': 'रोज़'
   };
@@ -262,12 +328,12 @@
     $('nav').hidden = id !== 'home';
   };
   const TABS = {
-    Client: [['find', 'Labour'], ['post', 'Post karo'], ['list', 'Mere kaam'], ['account', 'Account']],
-    Contractor: [['list', 'Kaam'], ['find', 'Labour'], ['post', 'Post karo'], ['account', 'Account']],
+    Client: [['find', 'Labour'], ['shops', 'Thekedaar'], ['post', 'Post'], ['list', 'Mere kaam'], ['account', 'Account']],
+    Contractor: [['list', 'Kaam'], ['find', 'Labour'], ['team', 'Team'], ['shop', 'Profile'], ['post', 'Post'], ['account', 'Account']],
     Labour: [['worker', 'Meri profile'], ['list', 'Kaam'], ['book', 'Hisaab'], ['account', 'Account']]
   };
   function openTab(id) {
-    ['find', 'post', 'list', 'worker', 'book', 'account'].forEach((s) => { $(s).hidden = s !== id; });
+    ['find', 'post', 'list', 'worker', 'book', 'account', 'team', 'shop', 'shops'].forEach((s) => { $(s).hidden = s !== id; });
     $('nav').querySelectorAll('button').forEach((b) => {
       b.dataset.tab === id ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current');
     });
@@ -546,7 +612,19 @@
       const stars = el('div', '');
       d.append(el('h4', w.name), el('p', w.skills.map(t).join(', ')), el('p', t(w.area) + ', Ajmer'), el('p', 'Khaali: ' + nice(new Date())),
         el('p', [w.exp && t(w.exp), w.team && 'Team: ' + t(w.team)].filter(Boolean).join(' · ')), price, stars);
-      if (w.id !== auth.currentUser.uid) { d.append(contact(w.phone), reportButton(w.id)); ratingBox(w.id, stars); }
+      if (w.id !== auth.currentUser.uid) {
+        d.append(contact(w.phone));
+        if (profile.role === 'Contractor') {
+          const add = el('button', 'Team mein jodo');
+          add.type = 'button';
+          add.className = 'second';
+          add.style.marginTop = '8px';
+          add.onclick = () => addMember(w.id, w.name, w.phone, Number(w.rate));
+          d.append(add);
+        }
+        d.append(reportButton(w.id));
+        ratingBox(w.id, stars);
+      }
       return d;
     }) : [empty('Abhi koi khaali labour nahi hai.')]));
   }
@@ -572,6 +650,217 @@
       entries = s.docs.map((x) => ({ id: x.id, ...x.data() }));
       showDays();
     }, fail);
+  }
+
+  let stopTeam = null;
+  let stopShops = null;
+  let members = [];
+  let shopPhotos = [];
+  let shopRates = [];
+
+  const teamRef = (id) => doc(db, 'users', auth.currentUser.uid, 'team', id);
+  const safePhoto = (x) => typeof x === 'string' && x.startsWith('data:image/jpeg;base64,');
+
+  async function addMember(id, name, phone, wage) {
+    if (members.some((m) => m.id === id)) { alert('Ye pehle se team mein hai.'); return false; }
+    try {
+      await setDoc(teamRef(id), { name, phone, wage, att: {} });
+      alert(name + ' team mein jud gaya.');
+      return true;
+    } catch (e) { fail(e); return false; }
+  }
+
+  function memberCard(id) {
+    const d = el('div', '');
+    d.className = 'job member';
+    d.dataset.id = id;
+    d.append(el('h4', ''), el('p', ''), el('p', ''));
+    const row = el('div', '');
+    row.className = 'att';
+    [['P', 'full', 1], ['½', 'half', 0.5], ['A', 'none', 0]].forEach(([text, type, part]) => {
+      const b = el('button', text);
+      b.type = 'button';
+      b.className = text === '½' ? 'H' : text;
+      b.dataset.type = type;
+      b.onclick = () => {
+        const m = members.find((x) => x.id === id);
+        const date = $('tdate').value;
+        saveDay(id, date, { t: type, e: Math.round(m.wage * part), a: m.att[date]?.a || 0 });
+      };
+      row.append(b);
+    });
+    const adv = el('input', '');
+    adv.type = 'tel';
+    adv.inputMode = 'numeric';
+    adv.maxLength = 6;
+    adv.placeholder = '₹ Advance';
+    adv.setAttribute('aria-label', 'Advance');
+    adv.onchange = () => {
+      const a = Number(adv.value.trim());
+      if (!Number.isInteger(a) || a < 0) { $('error').textContent = 'Advance mein sirf number likho'; scrollTo(0, 0); return; }
+      const m = members.find((x) => x.id === id);
+      const date = $('tdate').value;
+      saveDay(id, date, { t: m.att[date]?.t || '', e: m.att[date]?.e || 0, a });
+    };
+    row.append(adv);
+    const send = el('button', 'Hisaab WhatsApp pe bhejo');
+    send.type = 'button';
+    send.className = 'second';
+    send.style.marginTop = '10px';
+    send.onclick = () => {
+      const m = members.find((x) => x.id === id);
+      const text = 'KaamSetu hisaab (' + $('tdate').value.slice(0, 7) + ')\n' + m.name + '\n' + d.dataset.sum;
+      window.open('https://wa.me/' + (m.phone ? '91' + m.phone : '') + '?text=' + encodeURIComponent(text), '_blank', 'noopener');
+    };
+    const remove = el('button', 'Team se hatao');
+    remove.type = 'button';
+    remove.className = 'link';
+    remove.onclick = () => {
+      if (confirm('Is majdoor ka poora hisaab mit jayega. Hatana hai?')) deleteDoc(teamRef(id)).catch(fail);
+    };
+    d.append(row, send, remove);
+    return d;
+  }
+
+  async function saveDay(id, date, value) {
+    if (!date) return;
+    $('error').textContent = '';
+    try { await setDoc(teamRef(id), { att: { [date]: value } }, { merge: true }); } catch (e) { fail(e); }
+  }
+
+  function showTeam() {
+    const date = $('tdate').value;
+    const box = $('members');
+    box.querySelectorAll('.member').forEach((d) => { if (!members.some((m) => m.id === d.dataset.id)) d.remove(); });
+    box.querySelector('.empty')?.remove();
+    if (!members.length) box.append(empty('Team mein abhi koi nahi hai.'));
+    members.forEach((m) => {
+      let d = [...box.querySelectorAll('.member')].find((x) => x.dataset.id === m.id);
+      if (!d) { d = memberCard(m.id); box.append(d); }
+      const month = Object.entries(m.att).filter(([k]) => k.startsWith(date.slice(0, 7))).map(([, v]) => v);
+      const days = month.reduce((n, v) => n + (v.t === 'full' ? 1 : v.t === 'half' ? 0.5 : 0), 0);
+      const earned = month.reduce((n, v) => n + v.e, 0);
+      const paid = month.reduce((n, v) => n + v.a, 0);
+      const due = Object.values(m.att).reduce((n, v) => n + v.e - v.a, 0);
+      d.dataset.sum = 'Haazri: ' + days + ' din\nKamai: ₹' + earned + '\nAdvance: ₹' + paid + '\nKul baaki: ₹' + due;
+      const [title, line1, line2] = d.querySelectorAll('h4, p');
+      title.textContent = m.name + ' · ₹' + m.wage + '/din';
+      line1.textContent = 'Is mahine: ' + days + ' din · kamai ₹' + earned + ' · advance ₹' + paid;
+      line2.textContent = 'Kul baaki: ₹' + due;
+      d.querySelectorAll('.att button').forEach((b) => b.setAttribute('aria-pressed', m.att[date]?.t === b.dataset.type));
+      const adv = d.querySelector('.att input');
+      if (adv !== document.activeElement || adv.dataset.date !== date) adv.value = m.att[date]?.a || '';
+      adv.dataset.date = date;
+    });
+  }
+
+  function rateTable(rates) {
+    const wrap = el('div', '');
+    [['work', 'Kaam ke rate'], ['material', 'Material ke rate']].forEach(([type, title]) => {
+      const list = rates.filter((r) => r.type === type);
+      if (!list.length) return;
+      const table = el('table', '');
+      table.className = 'rates';
+      list.forEach((r) => {
+        const tr = el('tr', '');
+        tr.append(el('td', r.item), el('td', '₹' + r.rate + ' / ' + r.unit));
+        table.append(tr);
+      });
+      wrap.append(el('h4', title), table);
+    });
+    return wrap;
+  }
+
+  function paintShop() {
+    $('sphotos').replaceChildren(...shopPhotos.map((src, i) => {
+      const wrap = el('div', '');
+      const img = el('img', '');
+      img.src = src;
+      img.alt = 'Kaam ki photo ' + (i + 1);
+      const x = el('button', 'Hatao');
+      x.type = 'button';
+      x.className = 'xs';
+      x.onclick = () => { shopPhotos.splice(i, 1); paintShop(); };
+      wrap.append(img, el('br', ''), x);
+      return wrap;
+    }));
+    $('myRates').replaceChildren(...shopRates.map((r, i) => {
+      const line = el('div', '');
+      line.className = 'att';
+      const x = el('button', '✕');
+      x.type = 'button';
+      x.setAttribute('aria-label', 'Rate hatao');
+      x.onclick = () => { shopRates.splice(i, 1); paintShop(); };
+      line.append(el('span', (r.type === 'material' ? 'Material: ' : '') + r.item + ' · ₹' + r.rate + ' / ' + r.unit), x);
+      return line;
+    }));
+  }
+
+  function shopCard(id, x) {
+    const d = el('div', '');
+    d.className = 'job';
+    d.append(el('h4', x.name), el('p', [x.area, x.exp && x.exp + ' saal tajurba'].filter(Boolean).join(' · ')), el('p', x.about));
+    const photos = el('div', '');
+    photos.className = 'photos';
+    (x.photos || []).filter(safePhoto).forEach((src) => {
+      const img = el('img', '');
+      img.src = src;
+      img.alt = x.name + ' ka kaam';
+      photos.append(img);
+    });
+    d.append(photos, rateTable(x.rates || []));
+    if (id !== auth.currentUser.uid) d.append(contact(x.phone), reportButton(id));
+    return d;
+  }
+
+  function stopExtra() {
+    stopTeam?.();
+    stopShops?.();
+    stopTeam = stopShops = null;
+    members = [];
+    shopPhotos = [];
+    shopRates = [];
+    $('members').replaceChildren();
+    $('shopList').replaceChildren();
+    $('member').reset();
+    $('shopForm').reset();
+    $('shopSaved').textContent = '';
+    paintShop();
+  }
+
+  async function startExtra() {
+    stopExtra();
+    if (profile.role === 'Contractor') {
+      $('tdate').value = $('tdate').max = today();
+      stopTeam = onSnapshot(collection(db, 'users', auth.currentUser.uid, 'team'), (snap) => {
+        members = snap.docs.map((x) => ({ att: {}, ...x.data(), id: x.id }));
+        showTeam();
+      }, fail);
+      try {
+        const snap = await getDoc(doc(db, 'shops', auth.currentUser.uid));
+        if (snap.exists()) {
+          const x = snap.data();
+          $('about').value = x.about || '';
+          $('sexp').value = x.exp || '';
+          $('sarea').value = x.area || '';
+          shopPhotos = (x.photos || []).filter(safePhoto);
+          shopRates = x.rates || [];
+          paintShop();
+        }
+      } catch (e) { fail(e); }
+    }
+    if (profile.role === 'Client') {
+      stopShops = onSnapshot(query(collection(db, 'shops'), limit(30)), (snap) => {
+        $('shopList').replaceChildren(...(snap.docs.length ? snap.docs.map((x) => shopCard(x.id, x.data())) : [empty('Abhi kisi thekedaar ne profile nahi dali.')]));
+      }, fail);
+    }
+  }
+
+  function moveDay(step) {
+    const d = new Date($('tdate').value + 'T12:00:00');
+    d.setDate(d.getDate() + step);
+    const next = d.toISOString().slice(0, 10);
+    if (next <= today()) { $('tdate').value = next; showTeam(); }
   }
 
   function home() {
@@ -617,6 +906,7 @@
     $('listTitle').textContent = client ? 'Aapke post kiye kaam' : 'Naye kaam';
     show('home');
     openTab(tabs[0][0]);
+    startExtra();
     const jobs = collection(db, 'jobs');
     const q = client
       ? query(jobs, where('uid', '==', auth.currentUser.uid))
@@ -635,6 +925,7 @@
     stopWorkers = null;
     stopDays?.();
     stopDays = null;
+    stopExtra();
     $('error').textContent = '';
     if (!user) return show('start');
     try {
@@ -709,6 +1000,58 @@
     if (!(await saveWorker())) { free = !free; paint(); }
   };
   $('rate').oninput = paint;
+
+  $('tdate').onchange = () => { if (!$('tdate').value) $('tdate').value = today(); showTeam(); };
+  $('tprev').onclick = () => moveDay(-1);
+  $('tnext').onclick = () => moveDay(1);
+  $('member').onsubmit = async (e) => {
+    e.preventDefault();
+    const name = $('mname2').value.trim();
+    const phone = $('mphone').value.trim();
+    const wage = Number($('mwage').value);
+    if (!name || !Number.isInteger(wage) || wage <= 0 || (phone && !/^[6-9]\d{9}$/.test(phone))) { $('error').textContent = 'Naam aur dihadi sahi bharo'; scrollTo(0, 0); return; }
+    if (await addMember('m' + Date.now(), name, phone, wage)) $('member').reset();
+  };
+
+  $('addRate').onclick = () => {
+    const item = $('ritem').value.trim();
+    const rate = Number($('rprice').value);
+    if (!item || !Number.isInteger(rate) || rate <= 0) { $('shopSaved').textContent = 'Rate ka naam aur rakam bharo'; return; }
+    if (shopRates.length >= 50) { $('shopSaved').textContent = '50 se zyada rate nahi jud sakte'; return; }
+    shopRates.push({ type: $('rtype').value, item, unit: $('runit').value, rate });
+    $('ritem').value = $('rprice').value = '';
+    $('shopSaved').textContent = 'Rate juda. Neeche "Profile post karo" dabao.';
+    paintShop();
+  };
+  $('sphoto').onchange = async () => {
+    const file = $('sphoto').files[0];
+    $('sphoto').value = '';
+    if (!file) return;
+    if (shopPhotos.length >= 3) { $('shopSaved').textContent = '3 photo tak hi. Pehle ek hatao.'; return; }
+    try {
+      const img = await createImageBitmap(file);
+      const scale = Math.min(1, 480 / Math.max(img.width, img.height));
+      const c = document.createElement('canvas');
+      c.width = Math.round(img.width * scale);
+      c.height = Math.round(img.height * scale);
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+      let data = c.toDataURL('image/jpeg', 0.7);
+      if (data.length > 60000) data = c.toDataURL('image/jpeg', 0.4);
+      if (data.length > 60000) throw new Error('big');
+      shopPhotos.push(data);
+      $('shopSaved').textContent = 'Photo judi. Neeche "Profile post karo" dabao.';
+      paintShop();
+    } catch { $('shopSaved').textContent = 'Ye photo nahi judi, dusri chuno.'; }
+  };
+  $('shopForm').onsubmit = async (e) => {
+    e.preventDefault();
+    const data = { about: $('about').value.trim(), exp: $('sexp').value.trim(), area: $('sarea').value.trim(), photos: shopPhotos, rates: shopRates, name: profile.name, phone: profile.phone };
+    if (!data.about || !data.area) { $('shopSaved').textContent = 'Kaam aur ilaaka likho'; return; }
+    try {
+      await setDoc(doc(db, 'shops', auth.currentUser.uid), data);
+      $('shopSaved').textContent = 'Profile post ho gayi.';
+    } catch (err) { fail(err); $('shopSaved').textContent = $('error').textContent; }
+  };
   const answer = async (yes) => {
     const was = free;
     free = yes;

@@ -27,3 +27,7 @@ monthly attendance with per-day advance, ratings, complaints, WhatsApp/call, Hin
 
 ## Now
 Moving to the Contractor section (saved team, team attendance and advances).
+
+## Contractor section
+Done: rate list (work + material, units), work photos/profile, team attendance + advance, WhatsApp ledger.
+Later: site-wise ledger, material expenses, client payments, machine rent, daily duty message, estimate/bill, equipment tracking.
