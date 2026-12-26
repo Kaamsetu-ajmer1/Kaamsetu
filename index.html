@@ -699,9 +699,6 @@
     try {
       const data = { role, name: profile.name, phone: profile.phone };
       await setDoc(doc(db, 'users', uid), data);
-      if (profile.role === 'Labour') {
-        await setDoc(doc(db, 'workers', uid), { free: false }, { merge: true }).catch(() => {});
-      }
       profile = data;
       home();
     } catch (e) { fail(e); }
