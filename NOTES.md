@@ -1,0 +1,22 @@
+# KaamSetu - project notes (26 Dec 2026)
+
+Reply to the owner in Hinglish, short, step by step. Owner has only a phone, no laptop.
+
+## Goal
+App for all construction work in Ajmer (building, road, civil, finishing, machine).
+Roles: Client, Contractor, Labour. Make each role's section easy and professional, one by one.
+
+## Setup
+- Code: index.html (single file), branch `app`, hosted on GitHub Pages
+- Live: https://kaamsetu-ajmer1.github.io/Kaamsetu/
+- Firebase project: kaamsetu-d6fb9 (Spark plan), Google login, Firestore
+- Rules: firestore.rules (must be pasted and published by hand in Firebase console)
+
+## Done
+Job posting with date, labour profile (photo, skills, experience, team), daily availability,
+monthly attendance with per-day advance, ratings, complaints, WhatsApp/call, Hindi toggle, role switch.
+
+## Pending
+- Confirm latest firestore.rules is published and test on real phones
+- Improve Contractor section, then Client section
+- Ideas: more Hindi coverage, Google search listing, Play Store, revenue (contractor subscription; labour stays free)
