@@ -84,6 +84,10 @@
   #msgs + .lang { margin-left: 0; }
   .bubble { max-width: 85%; padding: 8px 12px; border-radius: 14px; background: #fff; margin-bottom: 6px; overflow-wrap: anywhere; }
   .bubble.mine { margin-left: auto; background: #DBEAFE; }
+  .ad { display: flex; gap: 10px; align-items: center; background: #FFF7ED; border: 1px solid #FDBA74; border-radius: 14px; padding: 10px 12px; margin-bottom: 12px; }
+  .ad div { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+  .ad small { display: inline-block; border: 1px solid #9A3412; color: #9A3412; border-radius: 4px; padding: 0 4px; margin-right: 6px; font-weight: 700; }
+  .ad a { background: #C2410C; color: #fff; border-radius: 10px; padding: 12px 16px; text-decoration: none; font-weight: 700; }
   [hidden] { display: none !important; }
 </style>
 </head>
@@ -122,6 +126,7 @@
   </form>
 
   <section id="home" hidden>
+    <div id="ad" class="ad" hidden></div>
     <form id="post" class="box" novalidate hidden>
       <h3>Naya kaam post karo</h3>
       <label for="title">Kaam kya hai?</label>
@@ -485,7 +490,33 @@
     Contractor: [['list', 'Kaam'], ['find', 'Labour'], ['team', 'Team'], ['shop', 'Profile'], ['post', 'Post'], ['account', 'Account']],
     Labour: [['worker', 'Meri profile'], ['list', 'Kaam'], ['crew', 'Team'], ['book', 'Hisaab'], ['account', 'Account']]
   };
+  let ads = [];
+  let adTurn = 0;
+  let currentTab = '';
+  function showAd(tab) {
+    const live = ads.filter((a) => a && a.shop && a.offer && /^[6-9]\d{9}$/.test(a.phone) && a.until >= today());
+    const quiet = ['chat', 'account', 'post', 'team', 'book'].includes(tab);
+    $('ad').hidden = quiet || !live.length;
+    if ($('ad').hidden) return;
+    const a = live[adTurn++ % live.length];
+    const info = el('div', '');
+    const top = el('p', '');
+    top.style.margin = '0';
+    const name = el('b', '');
+    name.textContent = a.shop;
+    const offer = el('span', '');
+    offer.textContent = a.offer;
+    top.append(el('small', 'Ad'), name);
+    info.append(top, offer);
+    const call = el('a', 'Call');
+    call.href = 'tel:+91' + a.phone;
+    $('ad').replaceChildren(info, call);
+  }
+  fetch('ads.json', { cache: 'no-store' }).then((r) => r.json()).then((list) => { if (Array.isArray(list)) ads = list; showAd(currentTab); }).catch(() => {});
+
   function openTab(id) {
+    currentTab = id;
+    showAd(id);
     ['find', 'post', 'list', 'worker', 'book', 'account', 'team', 'shop', 'shops', 'money', 'chat', 'crew'].forEach((s) => { $(s).hidden = s !== id; });
     $('nav').querySelectorAll('button').forEach((b) => {
       b.dataset.tab === id ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current');

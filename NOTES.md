@@ -44,3 +44,5 @@ after accept, numbers are revealed and in-app chat opens. Jobs and shop profiles
 
 Shared team: crews/{contractorUid}/members|days|money. Contractor = admin (invite link, accept, remove, make supervisor).
 Supervisor marks attendance/advance and sees all money. Workers see everyone's attendance, only their own money.
+
+Ads: local shop banners come from ads.json: [{"shop":"","offer":"","phone":"10 digits","until":"YYYY-MM-DD"}]. Add only real, agreed ads.
