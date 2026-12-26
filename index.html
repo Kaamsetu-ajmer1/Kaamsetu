@@ -1349,7 +1349,7 @@
     $('msgs').textContent = waiting ? '💬 ' + waiting : '💬';
     $('msgs').setAttribute('aria-label', 'Request aur message' + (waiting ? ', ' + waiting + ' nayi' : ''));
     const time = (r) => r.at?.toMillis?.() || Date.now();
-    $('inbox').replaceChildren(el('h3', 'Request aur message'), ...(requests.length ? [...requests].sort((a, b) => time(b) - time(a)).map((r) => {
+    $('inbox').replaceChildren(el('h3', 'Request aur message'), ...permissionButton(), ...(requests.length ? [...requests].sort((a, b) => time(b) - time(a)).map((r) => {
       const d = el('div', '');
       d.className = 'job';
       const who = otherOf(r);
@@ -1371,6 +1371,15 @@
       if (r.to === me && r.status !== 'pending') button('Hatao', 'link', () => { if (confirm('Ye request hatani hai?')) deleteDoc(ref).catch(fail); });
       return d;
     }) : [empty('Abhi koi request nahi hai.')]));
+  }
+
+  function permissionButton() {
+    if (!window.Notification || Notification.permission !== 'default') return [];
+    const b = el('button', '🔔 Notification chalu karo');
+    b.type = 'button';
+    b.className = 'second';
+    b.onclick = async () => { await Notification.requestPermission(); showInbox(); };
+    return [b];
   }
 
   function closeThread() {
@@ -1403,13 +1412,70 @@
     }, fail);
   }
 
+  let audio = null;
+  let seen = null;
+  const watched = new Map();
+  addEventListener('pointerdown', () => {
+    try {
+      audio = audio || new (window.AudioContext || window.webkitAudioContext)();
+      audio.resume();
+    } catch {}
+  });
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+
+  async function alertUser(text) {
+    navigator.vibrate?.([200, 100, 200]);
+    if (audio) {
+      [0, 0.25].forEach((start) => {
+        const tone = audio.createOscillator();
+        const volume = audio.createGain();
+        volume.gain.value = 0.2;
+        tone.frequency.value = 880;
+        tone.connect(volume).connect(audio.destination);
+        tone.start(audio.currentTime + start);
+        tone.stop(audio.currentTime + start + 0.15);
+      });
+    }
+    if (document.hidden && window.Notification?.permission === 'granted') {
+      try {
+        const worker = await navigator.serviceWorker.ready;
+        worker.showNotification('KaamNaka', { body: text, icon: 'icon-192.png', vibrate: [200, 100, 200], tag: 'kaamnaka', renotify: true });
+      } catch {}
+    }
+  }
+
+  function notifyRequests() {
+    const me = auth.currentUser.uid;
+    const now = new Map(requests.map((r) => [r.id, r.status]));
+    if (seen) requests.forEach((r) => {
+      if (r.to === me && r.status === 'pending' && !seen.has(r.id)) alertUser(r.fromName + ' ne request bheji hai');
+      if (r.from === me && r.status === 'accepted' && seen.get(r.id) === 'pending') alertUser(r.toName + ' ne request accept kar li');
+    });
+    seen = now;
+    requests.filter((r) => r.status === 'accepted' && !watched.has(r.id)).forEach((r) => {
+      let first = true;
+      let last = '';
+      watched.set(r.id, onSnapshot(query(collection(db, 'requests', r.id, 'messages'), orderBy('at', 'desc'), limit(1)), (snap) => {
+        const newest = snap.docs[0];
+        const fresh = newest && newest.id !== last;
+        if (!first && fresh && newest.data().by !== me) alertUser(otherOf(r).name + ': ' + newest.data().text);
+        first = false;
+        last = newest ? newest.id : '';
+      }, () => {}));
+    });
+    watched.forEach((stop, id) => { if (now.get(id) !== 'accepted') { stop(); watched.delete(id); } });
+  }
+
   function startRequests() {
     const me = auth.currentUser.uid;
     const parts = { from: [], to: [] };
+    const ready = new Set();
     stopReq = ['from', 'to'].map((side) => onSnapshot(query(collection(db, 'requests'), where(side, '==', me)), (snap) => {
       parts[side] = snap.docs.map((x) => ({ ...x.data(), id: x.id }));
       requests = [...new Map([...parts.from, ...parts.to].map((r) => [r.id, r])).values()];
       showInbox();
+      ready.add(side);
+      if (ready.size === 2) notifyRequests();
       document.querySelectorAll('.reqbox').forEach(fillRequest);
       if (openId && !requests.some((r) => r.id === openId && r.status === 'accepted')) closeThread();
     }, fail));
@@ -1419,6 +1485,9 @@
     stopReq.forEach((f) => f());
     stopReq = [];
     closeThread();
+    watched.forEach((stop) => stop());
+    watched.clear();
+    seen = null;
     requests = [];
     Object.keys(phones).forEach((k) => delete phones[k]);
     $('inbox').replaceChildren();
