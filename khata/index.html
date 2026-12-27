@@ -1,0 +1,345 @@
+<!doctype html>
+<html lang="hi-Latn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#166534">
+<title>UdhaarNaka - Udhaar Khata</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: system-ui, sans-serif; background: #F1F5F9; color: #0F172A; }
+  header { position: sticky; top: 0; z-index: 2; background: #166534; color: #fff; padding: 14px 16px; display: flex; gap: 10px; align-items: center; }
+  header b { font-size: 20px; flex: 1; }
+  header button { min-height: 44px; border: 1px solid #ffffff80; border-radius: 10px; background: none; color: #fff; padding: 0 12px; }
+  main { max-width: 520px; margin: 0 auto; padding: 14px 14px 110px; }
+  [hidden] { display: none !important; }
+  input, select, button { font: inherit; }
+  input, select { width: 100%; height: 48px; margin: 4px 0 12px; padding: 0 12px; border: 1px solid #CBD5E1; border-radius: 10px; background: #fff; }
+  label { font-size: 14px; font-weight: 700; }
+  button { cursor: pointer; min-height: 46px; border: 1px solid #CBD5E1; border-radius: 10px; background: #fff; color: #0F172A; padding: 0 12px; }
+  .main { background: #166534; border-color: #166534; color: #fff; font-weight: 800; width: 100%; margin-bottom: 8px; }
+  .box { background: #fff; border-radius: 14px; padding: 14px; margin-bottom: 12px; overflow-wrap: anywhere; }
+  .row { display: flex; gap: 8px; } .row > * { flex: 1; min-width: 0; }
+  .party { display: flex; justify-content: space-between; align-items: center; gap: 10px; width: 100%; text-align: left; margin-bottom: 8px; padding: 12px; }
+  .red { color: #B91C1C; font-weight: 800; } .green { color: #15803D; font-weight: 800; }
+  small { color: #475569; display: block; }
+  .tabs button[aria-pressed="true"] { background: #DCFCE7; border-color: #166534; font-weight: 800; }
+  .bar { position: fixed; left: 0; right: 0; bottom: 0; display: flex; gap: 10px; padding: 12px; background: #fff; box-shadow: 0 -2px 8px #0002; }
+  .bar button { flex: 1; font-weight: 800; color: #fff; border: 0; }
+  .shot { max-width: 100%; border-radius: 8px; margin-top: 6px; }
+  #err { color: #B91C1C; font-weight: 700; }
+  @media print { header, .noprint, .bar { display: none !important; } body { background: #fff; } main { padding: 0; } }
+</style>
+</head>
+<body>
+<header><b id="title">UdhaarNaka</b><button id="gear" type="button" hidden aria-label="Settings">⚙️</button></header>
+<main>
+  <p id="err" role="alert"></p>
+  <section id="load"><p>Load ho raha hai...</p></section>
+
+  <section id="start" hidden>
+    <h2>Udhaar ka hisaab, phone mein</h2>
+    <p>Kisko diya, kisse mila, sab ek jagah. Online backup ke saath.</p>
+    <button type="button" class="main" id="login">Google se login karo</button>
+    <p><a href="../privacy.html">Privacy Policy</a></p>
+  </section>
+
+  <section id="lock" hidden>
+    <h2>🔒 PIN dalo</h2>
+    <input id="pinIn" type="password" inputmode="numeric" maxlength="4" aria-label="PIN">
+    <button type="button" class="link" id="forgot">PIN bhool gaye? Logout karo</button>
+  </section>
+
+  <section id="home" hidden>
+    <div class="box row">
+      <div><small>Aapko lene hain</small><span id="take" class="red">₹0</span></div>
+      <div><small>Aapko dene hain</small><span id="give" class="green">₹0</span></div>
+    </div>
+    <div class="row tabs"><button type="button" id="tCust">Customer</button><button type="button" id="tSupp">Supplier</button></div>
+    <div class="row" style="margin-top:8px">
+      <input id="find" type="search" placeholder="Naam ya number" aria-label="Dhoondo">
+      <select id="sort" aria-label="Kram"><option value="new">Naye pehle</option><option value="high">Zyada bakaya</option><option value="name">Naam se</option><option value="due">Vasooli tareekh</option></select>
+    </div>
+    <div id="list"></div>
+    <button type="button" class="main" id="addBtn">+ Naya jodo</button>
+    <form id="partyForm" class="box" hidden novalidate>
+      <button type="button" id="contact" hidden>📇 Contacts se chuno</button>
+      <label for="pname">Naam</label><input id="pname" maxlength="50">
+      <label for="pphone">Mobile number (zaroori nahi)</label><input id="pphone" type="tel" inputmode="numeric" maxlength="10">
+      <button class="main">Save karo</button>
+    </form>
+  </section>
+
+  <section id="party" hidden>
+    <button type="button" class="noprint" id="back">‹ Wapas</button>
+    <h2 id="who"></h2>
+    <div class="box"><small id="balText"></small><span id="bal"></span></div>
+    <div class="row noprint">
+      <button type="button" id="wa">WhatsApp</button><button type="button" id="sms">SMS</button><button type="button" id="call">Call</button><button type="button" id="pdf">PDF</button>
+    </div>
+    <div class="noprint">
+      <label for="due">Vasooli ki tareekh</label><input id="due" type="date">
+      <div class="row"><div><label for="from">Report kab se</label><input id="from" type="date"></div><div><label for="to">Kab tak</label><input id="to" type="date"></div></div>
+    </div>
+    <form id="entryForm" class="box noprint" hidden novalidate>
+      <h3 id="entryTitle"></h3>
+      <label for="amt">Rakam (₹)</label><input id="amt" type="number" inputmode="decimal" min="1">
+      <label for="note">Kis cheez ka (note)</label><input id="note" maxlength="100">
+      <label for="date">Tareekh</label><input id="date" type="date">
+      <label for="bill">Bill ki photo</label><input id="bill" type="file" accept="image/*">
+      <button class="main">Save karo</button>
+    </form>
+    <div id="entries"></div>
+    <button type="button" class="noprint" id="delParty">Ye khata hatao</button>
+    <div class="bar"><button type="button" id="gave" style="background:#B91C1C">Maine diye ₹</button><button type="button" id="got" style="background:#15803D">Mujhe mile ₹</button></div>
+  </section>
+
+  <section id="settings" hidden>
+    <button type="button" id="back2">‹ Wapas</button>
+    <form id="setForm" class="box" novalidate>
+      <label for="biz">Dukaan / business ka naam</label><input id="biz" maxlength="60">
+      <label for="upi">UPI ID (reminder mein jaayegi)</label><input id="upi" maxlength="60" placeholder="naam@bank">
+      <label for="pin">App lock PIN (4 ank, khaali chhodo to band)</label><input id="pin" type="password" inputmode="numeric" maxlength="4">
+      <button class="main">Save karo</button>
+      <p id="saved" role="status"></p>
+    </form>
+    <button type="button" class="main" id="backup">Poora hisaab download karo (CSV)</button>
+    <button type="button" id="logout">Logout</button>
+  </section>
+</main>
+<script type="module">
+  import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
+  import { getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
+  import { getFirestore, enableIndexedDbPersistence, doc, setDoc, deleteDoc, collection, onSnapshot } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
+  const app = initializeApp({ apiKey: 'AIzaSyBsl7rAbwoDEdRJ8_mJ362E-aZw7JRxoY4', authDomain: 'kaamsetu-d6fb9.firebaseapp.com', projectId: 'kaamsetu-d6fb9', storageBucket: 'kaamsetu-d6fb9.firebasestorage.app', messagingSenderId: '318586739822', appId: '1:318586739822:web:c91f1aee6495970ab35a7f' });
+  const auth = getAuth(app), db = getFirestore(app);
+  // Net na ho tab bhi entry ho sake
+  enableIndexedDbPersistence(db).catch(() => {});
+
+  const $ = (id) => document.getElementById(id);
+  const make = (tag, text = '', cls = '') => { const n = document.createElement(tag); n.textContent = text; n.className = cls; return n; };
+  const today = () => new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+  const rs = (n) => '₹' + Math.abs(n).toLocaleString('en-IN');
+  const nice = (d) => d.split('-').reverse().join('-');
+  const fail = (e) => { $('err').textContent = 'Nahi hua: ' + (e.code === 'permission-denied' ? 'Firebase rules publish karo' : e.message); };
+  let parties = [], entries = [], settings = {}, type = 'customer', openId = '', kind = '', stops = [], unlocked = false;
+
+  const show = (id) => ['load', 'start', 'lock', 'home', 'party', 'settings'].forEach((s) => { $(s).hidden = s !== id; });
+  const path = (...p) => ['books', auth.currentUser.uid, ...p];
+  const save = (col, id, data) => setDoc(doc(db, ...path(col, id)), data, { merge: true }).catch(fail);
+  const remove = (col, id) => deleteDoc(doc(db, ...path(col, id))).catch(fail);
+  const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+  const of = (id) => entries.filter((e) => e.party === id);
+  // Plus: hume lene hain. Minus: hume dene hain.
+  const balance = (id) => Math.round(of(id).reduce((sum, e) => sum + (e.kind === 'gave' ? e.amt : -e.amt), 0) * 100) / 100;
+  const hash = async (pin) => btoa(String.fromCharCode(...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(auth.currentUser.uid + pin)))));
+
+  function paint() {
+    if (!unlocked) return;
+    const balances = parties.map((p) => balance(p.id));
+    $('take').textContent = rs(balances.filter((b) => b > 0).reduce((a, b) => a + b, 0));
+    $('give').textContent = rs(balances.filter((b) => b < 0).reduce((a, b) => a + b, 0));
+    $('title').textContent = settings.biz || 'UdhaarNaka';
+    $('tCust').setAttribute('aria-pressed', type === 'customer');
+    $('tSupp').setAttribute('aria-pressed', type === 'supplier');
+    const q = $('find').value.trim().toLowerCase();
+    const last = (p) => Math.max(p.at, ...of(p.id).map((e) => e.at));
+    const order = { new: (a, b) => last(b) - last(a), high: (a, b) => Math.abs(balance(b.id)) - Math.abs(balance(a.id)), name: (a, b) => a.name.localeCompare(b.name), due: (a, b) => (a.due || '9999').localeCompare(b.due || '9999') };
+    const rows = parties.filter((p) => p.type === type && (p.name + ' ' + p.phone).toLowerCase().includes(q)).sort(order[$('sort').value]).map((p) => {
+      const b = balance(p.id);
+      const row = make('button', '', 'party');
+      row.type = 'button';
+      const left = make('span', p.name);
+      if (p.due && b > 0) left.append(make('small', (p.due <= today() ? '⏰ Aaj vasoolna hai: ' : 'Vasooli: ') + nice(p.due)));
+      const right = make('span', rs(b), b > 0 ? 'red' : 'green');
+      right.append(make('small', b > 0 ? 'lene hain' : b < 0 ? 'dene hain' : 'barabar'));
+      row.append(left, right);
+      row.onclick = () => openParty(p.id);
+      return row;
+    });
+    $('list').replaceChildren(...(rows.length ? rows : [make('p', 'Abhi koi khata nahi. Neeche se jodo.')]));
+    if (openId) paintParty();
+  }
+
+  function openParty(id) {
+    openId = id;
+    $('from').value = $('to').value = '';
+    $('entryForm').hidden = true;
+    show('party');
+    paintParty();
+    scrollTo(0, 0);
+  }
+
+  function paintParty() {
+    const p = parties.find((x) => x.id === openId);
+    if (!p) return;
+    const b = balance(p.id);
+    $('who').textContent = p.name;
+    $('balText').textContent = b > 0 ? 'Aapko lene hain' : b < 0 ? 'Aapko dene hain' : 'Hisaab barabar';
+    $('bal').textContent = rs(b);
+    $('bal').className = b > 0 ? 'red' : 'green';
+    $('due').value = p.due || '';
+    $('call').hidden = $('sms').hidden = !p.phone;
+    let running = 0;
+    const all = of(p.id).sort((a, c) => a.date.localeCompare(c.date) || a.at - c.at).map((e) => ({ ...e, after: (running = Math.round((running + (e.kind === 'gave' ? e.amt : -e.amt)) * 100) / 100) }));
+    const list = all.filter((e) => (!$('from').value || e.date >= $('from').value) && (!$('to').value || e.date <= $('to').value)).reverse().map((e) => {
+      const d = make('div', '', 'box');
+      d.append(make('span', (e.kind === 'gave' ? 'Diye ' : 'Mile ') + rs(e.amt), e.kind === 'gave' ? 'red' : 'green'), make('small', nice(e.date) + (e.note ? ' · ' + e.note : '')), make('small', 'Bakaya: ' + rs(e.after) + (e.after > 0 ? ' lene' : e.after < 0 ? ' dene' : '')));
+      if (e.photo) { const img = make('img', '', 'shot'); img.src = e.photo; img.alt = 'Bill'; d.append(img); }
+      const x = make('button', 'Hatao', 'noprint');
+      x.type = 'button';
+      x.onclick = () => { if (confirm('Ye entry hatani hai?')) remove('entries', e.id); };
+      d.append(x);
+      return d;
+    });
+    $('entries').replaceChildren(...list);
+  }
+
+  function reminder() {
+    const p = parties.find((x) => x.id === openId);
+    const b = balance(openId);
+    const from = settings.biz || auth.currentUser.displayName || '';
+    let text = 'Namaste ' + p.name + ' ji,\n';
+    if (b > 0) text += 'aapka ' + rs(b) + ' bakaya hai. Kripya bhej dijiye.' + (settings.upi ? '\nUPI ID: ' + settings.upi : '');
+    else if (b < 0) text += 'mujhe aapko ' + rs(b) + ' dene hain.';
+    else text += 'aapka hisaab barabar hai.';
+    return { p, text: text + '\n- ' + from };
+  }
+
+  async function smallPhoto(file) {
+    const img = await createImageBitmap(file);
+    const k = Math.min(1, 640 / Math.max(img.width, img.height));
+    const c = make('canvas');
+    c.width = Math.round(img.width * k);
+    c.height = Math.round(img.height * k);
+    c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+    for (const q of [0.7, 0.5, 0.3]) { const d = c.toDataURL('image/jpeg', q); if (d.length < 90000) return d; }
+    throw new Error('photo badi hai');
+  }
+
+  $('login').onclick = () => { const g = new GoogleAuthProvider(); g.setCustomParameters({ prompt: 'select_account' }); signInWithPopup(auth, g).catch(fail); };
+  const out = () => signOut(auth).then(() => location.reload()).catch(fail);
+  $('logout').onclick = out;
+  $('forgot').onclick = () => { try { localStorage.removeItem('pin-' + auth.currentUser.uid); } catch {} out(); };
+  $('pinIn').oninput = async () => {
+    if ($('pinIn').value.length < 4) return;
+    if (await hash($('pinIn').value) === localStorage.getItem('pin-' + auth.currentUser.uid)) { unlocked = true; show('home'); $('gear').hidden = false; paint(); }
+    else $('err').textContent = 'Galat PIN';
+    $('pinIn').value = '';
+  };
+  $('tCust').onclick = () => { type = 'customer'; paint(); };
+  $('tSupp').onclick = () => { type = 'supplier'; paint(); };
+  $('find').oninput = $('sort').onchange = paint;
+  $('from').onchange = $('to').onchange = paintParty;
+  $('due').onchange = () => save('parties', openId, { due: $('due').value });
+  $('addBtn').onclick = () => { $('partyForm').hidden = !$('partyForm').hidden; };
+  $('contact').hidden = !(navigator.contacts && navigator.contacts.select);
+  $('contact').onclick = async () => {
+    try {
+      const [c] = await navigator.contacts.select(['name', 'tel']);
+      if (!c) return;
+      $('pname').value = (c.name?.[0] || '').slice(0, 50);
+      $('pphone').value = (c.tel?.[0] || '').replace(/\D/g, '').slice(-10);
+    } catch {}
+  };
+  $('partyForm').onsubmit = (e) => {
+    e.preventDefault();
+    const name = $('pname').value.trim(), phone = $('pphone').value.trim();
+    if (!name || (phone && !/^[6-9]\d{9}$/.test(phone))) { $('err').textContent = 'Naam likho, number 10 ank ka ho'; return; }
+    $('err').textContent = '';
+    const id = newId();
+    save('parties', id, { name, phone, type, due: '', at: Date.now() });
+    $('partyForm').reset();
+    $('partyForm').hidden = true;
+    openParty(id);
+  };
+  const ask = (k) => {
+    kind = k;
+    $('entryForm').reset();
+    $('date').value = today();
+    $('entryTitle').textContent = k === 'gave' ? 'Aapne diye' : 'Aapko mile';
+    $('entryForm').hidden = false;
+    $('entryForm').scrollIntoView();
+    $('amt').focus();
+  };
+  $('gave').onclick = () => ask('gave');
+  $('got').onclick = () => ask('got');
+  $('entryForm').onsubmit = async (e) => {
+    e.preventDefault();
+    const amt = Math.round(Number($('amt').value) * 100) / 100;
+    if (!(amt > 0 && amt <= 100000000) || !$('date').value) { $('err').textContent = 'Sahi rakam likho'; return; }
+    $('err').textContent = '';
+    const button = e.target.querySelector('button');
+    button.disabled = true;
+    try {
+      const file = $('bill').files[0];
+      const photo = file ? await smallPhoto(file) : '';
+      save('entries', newId(), { party: openId, kind, amt, note: $('note').value.trim(), date: $('date').value, photo, at: Date.now() });
+      $('entryForm').hidden = true;
+    } catch (err) { fail(err); }
+    button.disabled = false;
+  };
+  $('delParty').onclick = () => {
+    if (!confirm('Poora khata aur saari entry hat jaayengi. Pakka?')) return;
+    const id = openId;
+    openId = '';
+    of(id).forEach((e) => remove('entries', e.id));
+    remove('parties', id);
+    show('home');
+  };
+  $('back').onclick = () => { openId = ''; show('home'); paint(); };
+  $('wa').onclick = () => { const { p, text } = reminder(); open('https://wa.me/' + (p.phone ? '91' + p.phone : '') + '?text=' + encodeURIComponent(text), '_blank', 'noopener'); };
+  $('sms').onclick = () => { const { p, text } = reminder(); location.href = 'sms:+91' + p.phone + '?body=' + encodeURIComponent(text); };
+  $('call').onclick = () => { location.href = 'tel:+91' + reminder().p.phone; };
+  $('pdf').onclick = () => print();
+  $('gear').onclick = () => {
+    openId = '';
+    $('biz').value = settings.biz || '';
+    $('upi').value = settings.upi || '';
+    $('pin').value = '';
+    $('pin').placeholder = localStorage.getItem('pin-' + auth.currentUser.uid) ? 'PIN laga hai' : '';
+    $('saved').textContent = '';
+    show('settings');
+  };
+  $('back2').onclick = () => { show('home'); paint(); };
+  $('setForm').onsubmit = async (e) => {
+    e.preventDefault();
+    const pin = $('pin').value;
+    if (pin && !/^\d{4}$/.test(pin)) { $('saved').textContent = 'PIN 4 ank ka ho'; return; }
+    save('settings', 'main', { biz: $('biz').value.trim(), upi: $('upi').value.trim() });
+    const key = 'pin-' + auth.currentUser.uid;
+    if (pin) localStorage.setItem(key, await hash(pin));
+    else if (!$('pin').placeholder || confirm('App lock band karna hai?')) localStorage.removeItem(key);
+    $('saved').textContent = 'Save ho gaya';
+  };
+  $('backup').onclick = () => {
+    // = + - @ se shuru hone wale text ko Excel formula na samjhe
+    const cell = (v) => '"' + String(v).replace(/^[=+\-@]/, "'$&").replace(/"/g, '""') + '"';
+    const rows = [['Naam', 'Number', 'Type', 'Tareekh', 'Diye', 'Mile', 'Note']];
+    parties.forEach((p) => of(p.id).sort((a, b) => a.date.localeCompare(b.date)).forEach((e) => rows.push([p.name, p.phone, p.type, e.date, e.kind === 'gave' ? e.amt : '', e.kind === 'got' ? e.amt : '', e.note])));
+    const a = make('a');
+    a.href = URL.createObjectURL(new Blob(['\ufeff' + rows.map((r) => r.map(cell).join(',')).join('\n')], { type: 'text/csv' }));
+    a.download = 'udhaarnaka-' + today() + '.csv';
+    a.click();
+  };
+
+  onAuthStateChanged(auth, (user) => {
+    stops.forEach((s) => s());
+    stops = [];
+    parties = []; entries = []; settings = {}; openId = ''; unlocked = false;
+    $('gear').hidden = true;
+    if (!user) return show('start');
+    unlocked = !localStorage.getItem('pin-' + user.uid);
+    show(unlocked ? 'home' : 'lock');
+    $('gear').hidden = !unlocked;
+    const watch = (col, use) => stops.push(onSnapshot(collection(db, ...path(col)), (snap) => { use(snap.docs.map((d) => ({ ...d.data(), id: d.id }))); paint(); }, fail));
+    watch('parties', (x) => { parties = x; });
+    watch('entries', (x) => { entries = x; });
+    watch('settings', (x) => { settings = x[0] || {}; });
+    paint();
+  });
+</script>
+</body>
+</html>
